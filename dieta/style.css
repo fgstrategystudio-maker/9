@@ -781,3 +781,11 @@ input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px 
 .ai-log li b { display: inline-block; width: 16px; }
 .ai-log li.ok b { color: var(--ok-text); }
 .ai-log li.ko b { color: var(--danger); }
+
+/* v41 · stima senza AI quando Gemini è pieno */
+.local-est { margin: 12px 0; padding: 14px; }
+.local-est .btn { width: 100%; margin-top: 10px; }
+.local-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.local-list li { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.local-list li:first-child { border-top: 0; }
+.local-list .grow { flex: 1; min-width: 0; }

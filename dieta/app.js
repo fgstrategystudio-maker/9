@@ -2,7 +2,7 @@
 'use strict';
 
 // ---------- Storage ----------
-const APP_VERSION = '40';
+const APP_VERSION = '41';
 const KEY = 'dieta.v1';
 // Icone dei comandi: SVG con lo stesso tratto della barra in basso
 const ICONS = {
@@ -1818,8 +1818,8 @@ async function callClaude(content, { system = SYSTEM_PROMPT, schema = FOOD_SCHEM
       const msg = data?.error?.message || `Errore ${res.status}`;
       if (res.status === 401) throw aiError('Chiave API non valida. Controllala nelle impostazioni.');
       if (res.status === 404) throw aiError('Questo modello Claude non è disponibile: scegline un altro nelle impostazioni.');
-      if (res.status === 429) throw aiError('Troppe richieste, riprova tra poco.');
-      if (res.status === 529 || res.status >= 500) throw aiError('Claude è momentaneamente sovraccarico, riprova tra poco.');
+      if (res.status === 429) throw aiError('Troppe richieste a Claude, riprova tra poco.', { status: 429, busy: true, retryable: true });
+      if (res.status === 529 || res.status >= 500) throw aiError('Claude è momentaneamente sovraccarico, riprova tra poco.', { status: res.status, busy: true, retryable: true });
       throw aiError(msg);
     }
     if (data.stop_reason === 'refusal') throw aiError('La richiesta non è stata elaborata. Prova a riformularla.');
@@ -1863,36 +1863,85 @@ async function geminiFetch(path, init = {}, signal) {
     const msg = data?.error?.message || `Errore ${res.status}`;
     if (res.status === 400 && /api key/i.test(msg)) throw aiError('Chiave Gemini non valida. Controllala nelle impostazioni.');
     if (res.status === 403) throw aiError('Chiave Gemini non autorizzata. Controllala nelle impostazioni.');
-    const fail = (text, retryable) => aiError(text, { retryable, status: res.status, detail: msg });
+    const fail = (text, retryable, extra = {}) => aiError(text, { retryable, status: res.status, detail: msg, ...extra });
     if (res.status === 404) throw fail('Il modello Gemini non è più disponibile.', true);
-    if (res.status === 429) throw fail('Limite gratuito di Gemini raggiunto per ora. Riprova tra qualche minuto (o domani se hai finito le richieste del giorno).', true);
-    if (res.status >= 500) throw fail('I server di Gemini sono sovraccarichi in questo momento, riprova tra poco.', true);
+    if (res.status === 429) {
+      const det = data?.error?.details || [];
+      const delay = det.find(d => /RetryInfo/.test(d['@type'] || ''))?.retryDelay;
+      const ids = det.filter(d => /QuotaFailure/.test(d['@type'] || '')).flatMap(d => d.violations || []).map(v => `${v.quotaId || ''} ${v.quotaMetric || ''}`).join(' ');
+      const daily = /PerDay|per.?day|daily/i.test(ids + ' ' + msg);
+      throw fail(daily ? 'Hai usato tutte le richieste gratuite di oggi per questo modello Gemini.' : 'Gemini è pieno in questo momento (troppe richieste in un minuto).', true,
+        { quota: daily ? 'day' : 'minute', retryMs: delay ? Math.ceil(parseFloat(delay) * 1000) : 0 });
+    }
+    if (res.status >= 500) throw fail('I server di Gemini sono sovraccarichi in questo momento, riprova tra poco.', true, { busy: true });
     throw fail(msg, false);
   }
   return data;
 }
 
-// Catena dei modelli: parte dall'ultimo che ha funzionato; quelli che rispondono 404 vengono scartati.
-// Se il primo tarda oltre "hedge", parte anche il successivo (al massimo due insieme): vince il primo che risponde.
+// Quando Google dice "pieno", quel modello si lascia riposare: per qualche secondo (limite al minuto)
+// o fino all'azzeramento giornaliero (mezzanotte in California = le 9 in Italia). Intanto si usano gli altri,
+// che hanno limiti separati. Niente richieste in parallelo quando Gemini è pieno: consumerebbero quota.
+function nextGeminiReset() {
+  const now = new Date();
+  const pt = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  return now.getTime() + 864e5 - ((pt.getHours() * 60 + pt.getMinutes()) * 60 + pt.getSeconds()) * 1000 + 60000;
+}
+const geminiResetLabel = () => new Date(nextGeminiReset() - 60000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+function geminiRest(model, err) {
+  const st = db.settings;
+  const until = err.quota === 'day' ? nextGeminiReset() : Date.now() + (err.quota === 'minute' ? Math.min(Math.max(err.retryMs || 0, 5000), 120000) : 30000);
+  st.geminiCool = { ...(st.geminiCool || {}), [model]: until };
+  st.geminiBusyAt = Date.now();
+  save();
+}
+const geminiCooling = m => (db.settings.geminiCool || {})[m] > Date.now();
+
 const GEMINI_FALLBACKS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 function callGemini(input, outer) {
   const st = db.settings;
   const dead = new Set(st.geminiDead || []);
+  if (st.geminiCool) { // pulizia dei riposi scaduti
+    st.geminiCool = Object.fromEntries(Object.entries(st.geminiCool).filter(([, t]) => t > Date.now()));
+  }
   const primary = st.aiMode === 'precise' ? (st.geminiModel || GEMINI_DEFAULT_MODEL) : GEMINI_FAST_MODEL;
-  const chain = [...new Set([st.geminiWorking, primary, ...GEMINI_FALLBACKS, ...(st.geminiModels || [])])]
-    .filter(m => m && !dead.has(m)).slice(0, 5);
+  const all = [...new Set([st.geminiWorking, primary, ...GEMINI_FALLBACKS, ...(st.geminiModels || [])])].filter(m => m && !dead.has(m));
+  const chain = all.filter(m => !geminiCooling(m)).slice(0, 6);
   const lim = aiLimits();
+  // con Gemini pieno di recente, una richiesta alla volta
+  const calm = () => Date.now() - (st.geminiBusyAt || 0) < 15 * 60000;
   return new Promise((resolve, reject) => {
-    let next = 0, running = 0, finished = false, lastErr = null, hedgeTimer = null;
+    let next = 0, running = 0, finished = false, lastErr = null, hedgeTimer = null, waitTimer = null, totalTimer = null, waited = false;
     const ctrls = [];
-    const end = () => { finished = true; clearTimeout(totalTimer); clearTimeout(hedgeTimer); ctrls.forEach(c => c.abort('done')); outer?.removeEventListener('abort', onCancel); };
+    const end = () => { finished = true; clearTimeout(totalTimer); clearTimeout(hedgeTimer); clearTimeout(waitTimer); ctrls.forEach(c => c.abort('done')); outer?.removeEventListener('abort', onCancel); };
     const fail = e => { if (!finished) { end(); reject(e); } };
     const onCancel = () => fail(cancelled());
-    const totalTimer = setTimeout(() => fail(lastErr && !lastErr.timeout ? lastErr
-      : aiError('Gemini non risponde in questo momento.', { timeout: true, detail: `provati ${next} modelli in ${Math.round(lim.total / 1000)} s` })), lim.total);
+    const arm = ms => { clearTimeout(totalTimer); totalTimer = setTimeout(() => fail(lastErr && !lastErr.timeout ? lastErr
+      : aiError('Gemini non risponde in questo momento.', { timeout: true, detail: `provati ${next} modelli` })), ms); };
+    // tutti i modelli sono a riposo: se manca poco si aspetta (con il conto alla rovescia), altrimenti si spiega
+    const quotaFail = () => {
+      const rest = all.map(m => [m, (st.geminiCool || {})[m] || 0]).filter(([, t]) => t > Date.now()).sort((a, b) => a[1] - b[1]);
+      const soon = rest[0];
+      if (soon && !waited && soon[1] - Date.now() <= 65000) {
+        waited = true;
+        const ms = soon[1] - Date.now() + 500;
+        input.onWait?.(Math.ceil(ms / 1000));
+        arm(ms + lim.attempt + 5000);
+        waitTimer = setTimeout(() => { input.onWait?.(0); chain.push(soon[0]); start(); }, ms);
+        return;
+      }
+      const daily = !soon || soon[1] - Date.now() > 3 * 3600e3;
+      fail(aiError(daily ? `Hai finito le richieste gratuite di Gemini per oggi. Si azzerano alle ${geminiResetLabel()}.`
+        : 'Gemini è pieno in questo momento: troppe richieste in poco tempo.', { quota: daily ? 'day' : 'minute', retryable: true, status: 429, detail: lastErr?.detail }));
+    };
     const start = () => {
       if (finished) return;
-      if (next >= chain.length) { if (!running) fail(lastErr || aiError('Nessun modello Gemini disponibile al momento, riprova tra poco.', { status: 404 })); return; }
+      while (next < chain.length && geminiCooling(chain[next])) next++;
+      if (next >= chain.length) {
+        if (running) return;
+        if (lastErr && (lastErr.quota || lastErr.busy) || !chain.length) return quotaFail();
+        return fail(lastErr || aiError('Nessun modello Gemini disponibile al momento, riprova tra poco.', { status: 404 }));
+      }
       const model = chain[next++], c = new AbortController(), t0 = Date.now();
       ctrls.push(c); running++;
       const t = setTimeout(() => c.abort('timeout'), lim.attempt);
@@ -1913,15 +1962,20 @@ function callGemini(input, outer) {
           if (st.geminiWorking === model) st.geminiWorking = null;
           save();
         }
+        if (err.quota || err.busy) {
+          geminiRest(model, err);
+          if (st.geminiWorking === model) { st.geminiWorking = null; save(); }
+        }
         if (!err.retryable) return fail(err);
         start(); // subito il modello successivo
       });
-      // nessuna risposta dopo qualche secondo: parte anche il successivo
+      // nessuna risposta dopo qualche secondo: parte anche il successivo (solo se Gemini non è pieno)
       clearTimeout(hedgeTimer);
-      hedgeTimer = setTimeout(() => { if (running < 2) start(); }, lim.hedge);
+      if (!calm()) hedgeTimer = setTimeout(() => { if (running < 2 && !calm()) start(); }, lim.hedge);
     };
     if (outer?.aborted) return fail(cancelled());
     outer?.addEventListener('abort', onCancel, { once: true });
+    arm(lim.total);
     start();
   });
 }
@@ -1975,20 +2029,97 @@ async function refreshGeminiModels(force = false) {
   } catch { return false; }
 }
 
-async function analyzeFood({ prompt, images = [], audio = null, system, schema, signal }) {
-  if (db.settings.provider === 'claude') {
-    if (audio) throw aiError('Claude non accetta audio: usa la trascrizione dal vivo.');
-    const content = images.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }));
-    content.push({ type: 'text', text: prompt });
-    return callClaude(content, { system, schema, signal });
-  }
-  const input = { prompt, images, audio, system, schema };
+// Frasi già analizzate (solo testo): la stessa frase non consuma di nuovo richieste all'AI
+const AI_CACHE_KEY = 'dieta-ai-cache';
+const cacheKey = prompt => normName(prompt).replace(/\s+/g, ' ');
+function aiCacheGet(prompt) {
+  try {
+    const c = JSON.parse(localStorage.getItem(AI_CACHE_KEY) || '{}')[cacheKey(prompt)];
+    return c && Date.now() - c.at < 60 * 864e5 ? structuredClone(c.out) : null;
+  } catch { return null; }
+}
+function aiCachePut(prompt, out) {
+  try {
+    const all = JSON.parse(localStorage.getItem(AI_CACHE_KEY) || '{}');
+    all[cacheKey(prompt)] = { at: Date.now(), out };
+    const keep = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 80);
+    localStorage.setItem(AI_CACHE_KEY, JSON.stringify(Object.fromEntries(keep)));
+  } catch {}
+}
+
+function viaClaude({ prompt, images, system, schema, signal }) {
+  const content = images.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }));
+  content.push({ type: 'text', text: prompt });
+  return callClaude(content, { system, schema, signal });
+}
+async function viaGemini(input, signal) {
   try { return await callGemini(input, signal); }
   catch (err) {
     // tutti i modelli noti sono spariti: si aggiorna l'elenco e si riprova una volta, senza chiedere nulla
     if (err.status === 404 && await refreshGeminiModels(true)) return callGemini(input, signal);
     throw err;
   }
+}
+// errore "di capacità" (pieno, sovraccarico, lento): ha senso provare l'altro servizio, se c'è la chiave
+const capacityError = err => !err.cancelled && !err.offline && !!(err.quota || err.busy || err.timeout || err.status === 429 || err.status >= 500);
+
+async function analyzeFood({ prompt, images = [], audio = null, system, schema, signal, onWait, onSwitch }) {
+  const st = db.settings;
+  const plain = !images.length && !audio && !system && !schema;
+  if (plain) { const hit = aiCacheGet(prompt); if (hit) return hit; }
+  const input = { prompt, images, audio, system, schema, onWait };
+  const useClaude = st.provider === 'claude';
+  let out;
+  try {
+    if (useClaude) {
+      if (audio) throw aiError('Claude non accetta audio: usa la trascrizione dal vivo.');
+      out = await viaClaude({ prompt, images, system, schema, signal });
+    } else out = await viaGemini(input, signal);
+  } catch (err) {
+    if (!capacityError(err) || err.offline) throw err;
+    // Gemini pieno e c'è la chiave Claude (o viceversa): si passa all'altro senza chiedere
+    if (!useClaude && st.apiKey && !audio) { onSwitch?.('Claude'); out = await viaClaude({ prompt, images, system, schema, signal }); }
+    else if (useClaude && st.geminiKey) { onSwitch?.('Gemini'); out = await viaGemini(input, signal); }
+    else throw err;
+  }
+  if (plain && out?.items?.length) aiCachePut(prompt, out);
+  return out;
+}
+
+// ---------- Stima senza AI ----------
+// Quando l'AI non c'è (pieno, offline), la frase scritta si confronta con gli alimenti già nell'app:
+// recenti, diario e tabella degli alimenti comuni. Grammi scritti ("80 g") o porzione tipica.
+const NUM_WORDS = { un: 1, uno: 1, una: 1, mezzo: 0.5, mezza: 0.5, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6 };
+const STOP = new Set(['di', 'del', 'della', 'dei', 'delle', 'al', 'alla', 'allo', 'ai', 'alle', 'il', 'lo', 'la', 'i', 'gli', 'le', 'con', 'e', 'in', 'a', 'da', 'un', 'una', 'uno', 'po', 'poco', 'cotto', 'cotta', 'crudo', 'cruda']);
+const stem = w => w.length > 3 ? w.replace(/[aeiou]$/, '') : w;
+const toks = t => normName(t).replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9]+/).filter(w => w && !STOP.has(w) && !/^\d/.test(w)).map(stem);
+function localEstimate(text) {
+  const pool = [];
+  const seen = new Set();
+  const addPool = (name, grams, per100) => { const k = normName(name); if (!name || !per100 || seen.has(k)) return; seen.add(k); pool.push({ name, grams, per100, t: toks(name) }); };
+  db.recent.forEach(r => addPool(r.name, r.grams, r.per100));
+  Object.keys(db.entries || {}).sort().reverse().slice(0, 60).forEach(d => (db.entries[d] || []).forEach(e => addPool(e.name, e.grams, e.per100)));
+  (window.FOODS || []).forEach(([name, kcal, p, c, f, fib, portion]) => addPool(name, portion, { kcal, p, c, f, fib }));
+  const parts = String(text).split(/,|;|\+|\n|\s+e\s+|\s+con\s+/i).map(x => x.trim()).filter(Boolean);
+  const items = [], missing = [];
+  for (const part of parts) {
+    const gm = part.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|grammi|ml)\b/i);
+    const cm = part.match(/^\s*(\d+(?:[.,]\d+)?|un|uno|una|mezzo|mezza|due|tre|quattro|cinque|sei)\b(?!\s*(?:g|gr|grammi|ml)\b)/i);
+    const q = toks(part.replace(/(\d+(?:[.,]\d+)?)\s*(?:g|gr|grammi|ml)\b/i, ''));
+    if (!q.length) continue;
+    let best = null, bestScore = 0;
+    for (const f of pool) {
+      const hit = q.filter(w => f.t.some(x => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))).length;
+      if (!hit) continue;
+      const score = hit / q.length - (f.t.length - hit) * 0.04;
+      if (score > bestScore) { best = f; bestScore = score; }
+    }
+    if (!best || bestScore < 0.5) { missing.push(part); continue; }
+    const count = cm ? (NUM_WORDS[cm[1].toLowerCase()] ?? parseFloat(cm[1].replace(',', '.'))) : 1;
+    const grams = gm ? parseFloat(gm[1].replace(',', '.')) : (best.grams || 100) * (count > 0 && count < 20 ? count : 1);
+    items.push({ name: best.name, grams: Math.round(grams), per100: { ...best.per100 }, confidence: 'low', portion: gm ? undefined : 'porzione tipica' });
+  }
+  return { items, missing };
 }
 
 // Micronutrienti per 100 g dai valori della porzione restituiti dall'AI
@@ -2013,18 +2144,28 @@ async function runAnalysis({ text, images = [], previews = [], audio = null }) {
   let stepI = 0;
   const stepTimer = setInterval(() => { const el = $('#aiStep'); if (!el) return clearInterval(stepTimer); stepI = Math.min(stepI + 1, steps.length - 1); el.textContent = steps[stepI]; }, 1400);
   const t0 = Date.now();
+  let waitTick = null, waitStop = false;
   const tick = setInterval(() => {
     const el = $('#aiSecs'); if (!el) return clearInterval(tick);
     const secs = Math.round((Date.now() - t0) / 1000); el.textContent = secs;
     const slow = $('#aiSlow');
-    if (slow && secs >= 10) { slow.hidden = false; slow.textContent = db.settings.provider === 'claude' ? 'Più lento del solito: aspetto ancora qualche secondo…' : 'Più lento del solito: provo anche un altro modello…'; }
+    if (slow && secs >= 10 && !waitTick && !waitStop) { slow.hidden = false; slow.textContent = db.settings.provider === 'claude' ? 'Più lento del solito: aspetto ancora qualche secondo…' : 'Più lento del solito: provo anche un altro modello…'; }
   }, 500);
   const what = images.length > 1 ? `${images.length} foto dello stesso pasto (più portate).` : 'Foto del mio pasto.';
   const prompt = audio ? 'Registrazione vocale: ti dico cosa ho mangiato.'
     : images.length ? (text ? `${what} Dettagli: ${text}` : what)
     : `Ho mangiato: ${text}`;
   try {
-    const out = await analyzeFood({ prompt, images, audio, signal: ctrl.signal });
+    const out = await analyzeFood({ prompt, images, audio, signal: ctrl.signal,
+      onWait: secs => {
+        const el = $('#aiSlow'); if (!el) return;
+        clearInterval(waitTick); waitStop = !secs;
+        if (!secs) { el.textContent = 'Riprovo adesso…'; return; }
+        let left = secs; el.hidden = false;
+        const draw = () => { el.textContent = `Gemini è pieno: riprovo da solo tra ${left} s…`; };
+        draw(); waitTick = setInterval(() => { left = Math.max(0, left - 1); if (!$('#aiSlow')) return clearInterval(waitTick); draw(); }, 1000);
+      },
+      onSwitch: name => { const el = $('#aiSlow'); if (el) { clearInterval(waitTick); waitStop = true; el.hidden = false; el.textContent = `Il primo servizio è pieno: provo con ${name}…`; } } });
     if (ctrl.signal.aborted) return;
     sheetCleanup = null;
     const items = mapAiItems(out);
@@ -2034,10 +2175,22 @@ async function runAnalysis({ text, images = [], previews = [], audio = null }) {
     if (err.cancelled || ctrl.signal.aborted) return;
     sheetCleanup = null;
     const manual = !!text && !audio && !images.length;
-    openSheet(`<h3>${err.timeout ? 'L’AI non risponde' : 'Qualcosa non va'}</h3><p>${esc(err.message)}</p>
-      ${err.timeout ? '<p class="small muted">Capita quando i server sono carichi. Riprova tra poco oppure inserisci il pasto a mano: i valori degli alimenti comuni sono già nell’app.</p>' : ''}
-      ${err.detail ? `<p class="small muted">Dettaglio: ${esc(err.detail)}</p>` : ''}
-      <div class="btn-row"><button class="btn secondary" id="rManual">${manual ? 'Cerca a mano' : 'Inserisci a mano'}</button><button class="btn" id="rRetry">Riprova</button></div>`, s => {
+    const busy = err.timeout || err.quota || err.busy;
+    const est = manual && busy ? localEstimate(text) : { items: [] };
+    const kc = it => r0(it.per100.kcal * it.grams / 100);
+    const hint = err.quota === 'day'
+      ? (db.settings.apiKey ? '' : 'Puoi continuare a mano, oppure aggiungere una chiave Claude nelle Impostazioni: l’app la userà da sola quando Gemini è pieno.')
+      : err.quota ? 'Il limite gratuito di Gemini è di poche richieste al minuto: aspetta un minuto e riprova.'
+      : err.timeout ? 'Capita quando i server sono carichi. Riprova tra poco oppure inserisci il pasto a mano.' : '';
+    openSheet(`<h3>${err.quota ? 'Gemini è pieno' : err.timeout ? 'L’AI non risponde' : 'Qualcosa non va'}</h3><p>${esc(err.message)}</p>
+      ${hint ? `<p class="small muted">${hint}</p>` : ''}
+      ${est.items.length ? `<div class="card local-est"><p class="small"><b>Stima senza AI</b> con gli alimenti che l’app conosce già:</p>
+        <ul class="local-list">${est.items.map(it => `<li><span class="grow">${esc(it.name)}</span><span class="muted small">${r0(it.grams)} g · ${kc(it)} kcal</span></li>`).join('')}</ul>
+        ${est.missing.length ? `<p class="small muted">Non trovati: ${esc(est.missing.join(', '))}. Potrai aggiungerli dopo.</p>` : ''}
+        <button class="btn" id="rLocal">Usa questa stima</button></div>` : ''}
+      ${err.detail && !err.quota ? `<p class="small muted">Dettaglio: ${esc(err.detail)}</p>` : ''}
+      <div class="btn-row"><button class="btn secondary" id="rManual">${manual ? 'Cerca a mano' : 'Inserisci a mano'}</button><button class="btn ${est.items.length ? 'secondary' : ''}" id="rRetry">Riprova</button></div>`, s => {
+      $('#rLocal', s)?.addEventListener('click', () => reviewResult(est.items, 'Stima fatta senza AI con i valori già nell’app: controlla le quantità.', null));
       $('#rManual', s).addEventListener('click', () => {
         closeSheet(); openAddSheet(addMeal);
         // la frase scritta diventa la ricerca tra gli alimenti dell'app
