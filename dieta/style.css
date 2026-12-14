@@ -770,3 +770,14 @@ input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px 
 .saved-box.open #savedToggle .df-chev { transform: rotate(90deg); }
 #savedList { border-top: 1px solid var(--line); animation: secIn .18s ease-out; }
 #savedList .search-results { margin: 0; }
+
+/* v40 · AI che non si blocca */
+.ai-slow { color: var(--warn-text); font-weight: 600; margin: 2px 0 10px; }
+#aiCancel { margin-top: 4px; }
+.ai-log { margin: 4px 0 12px; font-size: 13px; }
+.ai-log summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; color: var(--muted); }
+.ai-log ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.ai-log li { padding: 6px 0; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
+.ai-log li b { display: inline-block; width: 16px; }
+.ai-log li.ok b { color: var(--ok-text); }
+.ai-log li.ko b { color: var(--danger); }

@@ -2,7 +2,7 @@
 'use strict';
 
 // ---------- Storage ----------
-const APP_VERSION = '39';
+const APP_VERSION = '40';
 const KEY = 'dieta.v1';
 // Icone dei comandi: SVG con lo stesso tratto della barra in basso
 const ICONS = {
@@ -28,10 +28,11 @@ const MEALS = [
   { id: 'spuntini', label: 'Spuntini', icon: '🍪' },
 ];
 const MODELS = [
-  { id: 'claude-opus-5', label: 'Claude Opus 5 — più preciso' },
-  { id: 'claude-sonnet-5', label: 'Claude Sonnet 5 — più veloce ed economico' },
-  { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 — il più economico' },
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 — il più preciso' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — veloce e preciso' },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 — il più veloce ed economico' },
 ];
+const OLD_MODELS = { 'claude-opus-5': 'claude-opus-5-5', 'claude-sonnet-5': 'claude-sonnet-5-5', 'claude-haiku-4-5': 'claude-haiku-5-5' };
 // [id, nome, anteprima chiaro, anteprima scuro]
 const PALETTES = [
   ['salvia', 'Salvia', { bg: '#f4f6f5', card: '#ffffff', accent: '#0f766e', on: '#ffffff', prot: '#d0563b', carb: '#2f6fd6', fat: '#c98a12' }, { bg: '#0e1412', card: '#17201d', accent: '#2bb3a3', on: '#0b0c0b', prot: '#ec7a5f', carb: '#6d9cf0', fat: '#e2ac3d' }],
@@ -93,7 +94,7 @@ const DEFAULT_DB = {
   settings: {
     provider: 'gemini',
     geminiKey: '', geminiModel: GEMINI_DEFAULT_MODEL, geminiModels: [],
-    apiKey: '', model: 'claude-opus-5',
+    apiKey: '', model: 'claude-opus-5-5',
     lastActivity: 'Camminata veloce',
     aiMode: 'fast', // fast | precise
     palette: 'salvia',
@@ -116,6 +117,7 @@ function load() {
     if (!d.settings?.provider) out.settings.provider = d.settings?.apiKey ? 'claude' : 'gemini';
     if (d.goals && d.goals.auto === undefined) out.goals.auto = false;
     if (!['salvia', 'oceano', 'artico', 'oliva', 'grafite'].includes(out.settings.palette)) out.settings.palette = 'salvia';
+    if (OLD_MODELS[out.settings.model]) out.settings.model = OLD_MODELS[out.settings.model];
     if (/^gemini-2\.5/.test(out.settings.geminiModel || '') || out.settings.geminiModel === 'gemini-3.8-flash') out.settings.geminiModel = GEMINI_DEFAULT_MODEL;
     return out;
   } catch {
@@ -630,7 +632,7 @@ function renderToday(v) {
         </li>`;
       }).join('')}</ul>
       <div class="meal-foot"><span class="small muted">P ${r0(mt.p)} · C ${r0(mt.c)} · G ${r0(mt.f)} g</span>
-        <span class="meal-foot-acts"><button class="edit-meal" data-save="${m.id}" aria-label="Salva ${m.label.toLowerCase()} tra i pasti salvati">${ico('star', 15)} Salva</button><button class="edit-meal" data-editmeal="${m.id}">${ico('pencil', 15)} Modifica</button></span></div>`;
+        <span class="meal-foot-acts"><button class="edit-meal" data-editmeal="${m.id}">${ico('pencil', 15)} Modifica</button></span></div>`;
     } else {
       html += `<div class="quick-chips">
         ${yList.length ? `<button class="qchip" data-copy="${m.id}">↺ Come ieri · ${r0(sumNutr(yList).kcal)} kcal</button>` : `<button class="qchip ghost" data-add="${m.id}">${ico('plus', 15)} Aggiungi ${m.label.toLowerCase()}</button>`}
@@ -654,10 +656,6 @@ function renderToday(v) {
 
   $$('[data-add]', v).forEach(b => b.addEventListener('click', () => openAddSheet(b.dataset.add)));
   $$('[data-cam]', v).forEach(b => b.addEventListener('click', () => { addMeal = b.dataset.cam; photoQueue = []; requireKey() && $('#photoInput').click(); }));
-  $$('[data-qsm]', v).forEach(b => b.addEventListener('click', () => {
-    const sm = db.savedMeals[+b.dataset.qsm]; addMeal = b.dataset.meal;
-    mealPreview({ title: sm.name, items: sm.items, meal: b.dataset.meal, saved: sm });
-  }));
   bindQuickBar(v);
   $$('[data-editmeal]', v).forEach(b => b.addEventListener('click', () => editMeal(curDate, b.dataset.editmeal)));
   $('#nBackup', v)?.addEventListener('click', () => shareBackup());
@@ -678,7 +676,6 @@ function renderToday(v) {
     }
     justAdded = new Set();
   }
-  $$('[data-save]', v).forEach(b => b.addEventListener('click', () => saveMealForm(dayEntries(curDate).filter(e => e.meal === b.dataset.save), b.dataset.save)));
   $$('[data-entry]', v).forEach(li => bindSwipe(li));
   $$('[data-copy]', v).forEach(b => b.addEventListener('click', () => {
     const src = dayEntries(yesterday).filter(e => e.meal === b.dataset.copy);
@@ -855,7 +852,6 @@ function bindQuickBar(v) {
     addMeal = qaTarget();
     inp.blur(); box.hidden = true;
     if (r.kind === 'food') quickAdd(r.food);
-    else if (r.kind === 'saved') mealPreview({ title: r.sm.name, items: r.sm.items, meal: addMeal, saved: r.sm });
     else if (r.kind === 'ref') mealPreview({ title: r.title, items: r.items, meal: addMeal });
     else if (r.kind === 'yesterday') mealPreview({ title: `${MEALS.find(m => m.id === addMeal).label} di ieri`, items: r.items, meal: addMeal });
     else if (r.kind === 'ai') { if (requireKey()) runAnalysis({ text: r.text }); }
@@ -866,7 +862,6 @@ function bindQuickBar(v) {
     const label = MEALS.find(m => m.id === t).label.toLowerCase();
     rows = [];
     if (!term) {
-      db.savedMeals.filter(sm => sm.meal === t).slice(0, 3).forEach(sm => rows.push({ kind: 'saved', sm, icon: '⭐', title: esc(sm.name), sub: plural(sm.items.length, 'alimento', 'alimenti'), kcal: sumNutr(sm.items).kcal }));
       const y = dayEntries(addDays(curDate, -1)).filter(e => e.meal === t);
       if (y.length) rows.push({ kind: 'yesterday', items: y, icon: '↺', title: `Come ${label} di ieri`, sub: esc(y.map(e => e.name).join(', ')).slice(0, 70), kcal: sumNutr(y).kcal });
       frequentFor(t).forEach(f => rows.push({ kind: 'food', food: f, icon: foodIcon(f.name), title: esc(f.name), sub: `${r0(f.grams)} g · ${f.freq} volte di recente a ${label}`, kcal: nutrients(f).kcal }));
@@ -878,8 +873,6 @@ function bindQuickBar(v) {
         const title = `${MEALS.find(m => m.id === ref.meal).label} di ${fmtDate(ref.date, { weekday: 'long', day: 'numeric', month: 'long' })}`;
         rows.push(items.length ? { kind: 'ref', items, title, icon: '↺', sub: esc(items.map(e => e.name).join(', ')).slice(0, 70), kcal: sumNutr(items).kcal } : { kind: 'none', icon: '∅', title: `${title}: niente registrato` });
       }
-      db.savedMeals.filter(sm => normName(sm.name).includes(term) || sm.items.some(e => normName(e.name).includes(term))).slice(0, 3)
-        .forEach(sm => rows.push({ kind: 'saved', sm, icon: '⭐', title: esc(sm.name), sub: plural(sm.items.length, 'alimento', 'alimenti'), kcal: sumNutr(sm.items).kcal }));
       const seen = new Set();
       const base = window.FOODS.map(([name, kcal, p, c, f, fib, portion]) => ({ name, grams: portion, per100: { kcal, p, c, f, fib } }));
       [...db.recent, ...base].filter(x => { const k = normName(x.name); if (!k.includes(term) || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6)
@@ -1223,18 +1216,9 @@ function renderAdd(v) {
       <button class="big-action" id="scanCode"><span class="ic">${ico('barcode', 28)}</span>Codice a barre</button>
     </div>
     <div class="card saved-box">
-      <button class="saved-row" id="savedToggle" aria-expanded="false" aria-controls="savedList">
-        <span class="saved-ico" aria-hidden="true">${ico('star', 18)}</span>
-        <span class="grow"><b>Pasti salvati</b><span class="small muted">${db.savedMeals.length ? `${plural(db.savedMeals.length, 'pasto', 'pasti')} · tocca per sceglierne uno` : 'Nessuno ancora'}</span></span>
-        <span class="df-chev" aria-hidden="true">›</span>
-      </button>
-      <div id="savedList" hidden>
-        ${db.savedMeals.length ? `<ul class="search-results">${db.savedMeals.map((sm, i) => [sm, i]).sort(([a], [b]) => (b.meal === addMeal) - (a.meal === addMeal)).map(([sm, i]) => `<li><button data-sm="${i}"><span class="grow"><span class="name">${esc(sm.name)}</span><br><span class="small muted">${MEALS.find(m => m.id === sm.meal)?.label || ''}${sm.meal ? ' · ' : ''}${plural(sm.items.length, 'alimento', 'alimenti')} · ${r0(sumNutr(sm.items).kcal)} kcal</span></span><span class="add-dot" aria-hidden="true">${ico('plus', 16)}</span></button></li>`).join('')}</ul>`
-          : `<p class="small muted" style="margin:6px 0 4px">Nel Diario tocca <b>Salva</b> sotto un pasto per rimetterlo poi con un tocco.</p>`}
-      </div>
       <button class="saved-row" id="pastMeals">
         <span class="saved-ico" aria-hidden="true">↺</span>
-        <span class="grow"><b>Ripeti un pasto</b><span class="small muted">Dai giorni passati</span></span>
+        <span class="grow"><b>Ripeti un pasto</b><span class="small muted">Cerca tra quelli dei giorni passati</span></span>
         <span class="df-chev" aria-hidden="true">›</span>
       </button>
     </div>
@@ -1269,17 +1253,7 @@ function renderAdd(v) {
     if (!requireKey()) return;
     runAnalysis({ text });
   });
-  $$('[data-sm]', v).forEach(b => b.addEventListener('click', () => {
-    const sm = db.savedMeals[+b.dataset.sm];
-    mealPreview({ title: sm.name, items: sm.items, meal: addMeal, saved: sm });
-  }));
   $('#pastMeals', v).addEventListener('click', () => pastMealsSheet());
-  // Pasti salvati chiusi di default: si aprono solo se servono
-  $('#savedToggle', v).addEventListener('click', e => {
-    const b = e.currentTarget, list = $('#savedList', v), open = list.hidden;
-    list.hidden = !open; b.setAttribute('aria-expanded', open);
-    $('.saved-box', v).classList.toggle('open', open);
-  });
   const si = $('#foodSearch', v);
   const row = (x, i, attr) => `<li><button ${attr}="${i}"><span class="food-ico">${foodIcon(x.name)}</span><span class="grow"><span class="name">${esc(x.name)}</span><br><span class="small muted">${r0(x.grams)} g · ${r0(x.per100.kcal * x.grams / 100)} kcal</span></span><span class="add-dot" aria-hidden="true">${ico('plus', 16)}</span></button></li>`;
   let brandTimer, brandSeq = 0;
@@ -1434,28 +1408,11 @@ async function lookupBarcode(code) {
   }
 }
 
-// ---------- Pasti salvati e pasti passati ----------
+// ---------- Pasti passati ----------
 const cloneItems = items => items.map(e => ({ name: e.name, grams: e.grams, per100: { ...e.per100 }, ...(typeof e.veg === 'boolean' ? { veg: e.veg } : {}) }));
 
-function saveMealForm(items, meal) {
-  if (!items.length) return;
-  const label = MEALS.find(m => m.id === meal)?.label || 'Pasto';
-  const guess = `${label}: ${items.slice(0, 2).map(e => e.name).join(', ')}${items.length > 2 ? '…' : ''}`;
-  openSheet(`<h3>⭐ Salva pasto</h3>
-    <label class="field"><span>Nome</span><input type="text" id="smName" value="${esc(guess)}" maxlength="60"></label>
-    <ul class="items">${items.map(e => `<li><div class="grow"><div class="name">${esc(e.name)}</div><div class="sub">${r0(e.grams)} g</div></div><div class="kc">${r0(nutrients(e).kcal)}</div></li>`).join('')}</ul>
-    <div class="totals" style="margin-bottom:12px"><span>Totale</span><span>${r0(sumNutr(items).kcal)} kcal</span></div>
-    <button class="btn" id="smSave">Salva</button>`, s => {
-    $('#smSave', s).addEventListener('click', () => {
-      const name = $('#smName', s).value.trim() || guess;
-      db.savedMeals = [{ id: uid(), name, meal, items: cloneItems(items) }, ...db.savedMeals.filter(x => x.name.toLowerCase() !== name.toLowerCase())];
-      save(); closeSheet(); render(); toast(`Salvato: ${name}`);
-    });
-  });
-}
-
-// Anteprima modificabile di un gruppo di alimenti da aggiungere (pasto salvato o passato)
-function mealPreview({ title, items: src, meal, saved }) {
+// Anteprima modificabile di un gruppo di alimenti da aggiungere (pasto passato)
+function mealPreview({ title, items: src, meal }) {
   const items = cloneItems(src);
   let target = meal || addMeal;
   const draw = s => {
@@ -1521,7 +1478,7 @@ function mealPreview({ title, items: src, meal, saved }) {
     <div class="totals" id="mpTot"></div>
     <p class="small muted">Aggiungi a ${curDate === today() ? 'oggi' : fmtDate(curDate, { weekday: 'long', day: 'numeric', month: 'long' })}:</p>
     <div class="meal-pick">${MEALS.map(m => `<button class="chip ${m.id === target ? 'on' : ''}" data-m="${m.id}">${m.label}</button>`).join('')}</div>
-    <div class="btn-row">${saved ? '<button class="btn danger" id="mpDel">Elimina</button>' : '<button class="btn secondary" id="mpStar">⭐ Salva</button>'}<button class="btn" id="mpAdd">Aggiungi</button></div>`, s => {
+    <button class="btn" id="mpAdd">Aggiungi</button>`, s => {
     draw(s); bindMore(s);
     $$('[data-m]', s).forEach(c => c.addEventListener('click', () => { target = c.dataset.m; $$('[data-m]', s).forEach(x => x.classList.toggle('on', x === c)); }));
     $('#mpAdd', s).addEventListener('click', () => {
@@ -1530,11 +1487,6 @@ function mealPreview({ title, items: src, meal, saved }) {
       addEntries(cloneItems(valid), target); addMeal = target;
       closeSheet(); toast(`Aggiunti ${valid.length} alimenti`); go('today');
     });
-    $('#mpDel', s)?.addEventListener('click', () => {
-      if (!confirm(`Eliminare il pasto salvato "${saved.name}"?`)) return;
-      db.savedMeals = db.savedMeals.filter(x => x.id !== saved.id); save(); closeSheet(); render(); toast('Pasto salvato eliminato');
-    });
-    $('#mpStar', s)?.addEventListener('click', () => saveMealForm(items, target));
   });
 }
 
@@ -1792,14 +1744,57 @@ Come lavorare:
 - "confidence" indica quanto sei sicuro di identificazione e porzione.
 - In "notes" scrivi in una o due frasi le ipotesi principali (es. "Ho ipotizzato 1 cucchiaio d'olio"). Se nella foto non c'è cibo, restituisci items vuoto e spiegalo nelle note.`;
 
-async function callClaude(content, { system = SYSTEM_PROMPT, schema = FOOD_SCHEMA } = {}) {
-  const model = db.settings.model || 'claude-opus-5';
+// ---------- Chiamate all'AI: mai più bloccate ----------
+// Ogni richiesta ha un tempo massimo. Con Gemini, se il primo modello tarda, parte in parallelo
+// quello di riserva e vince la prima risposta valida. La persona può sempre annullare.
+const AI_LIMITS = {
+  fast: { hedge: 7000, attempt: 25000, total: 45000 },     // Veloce: di solito risponde in 1–3 s
+  precise: { hedge: 15000, attempt: 45000, total: 75000 }, // Preciso: modelli più lenti, più margine
+}
+const aiLimits = () => AI_LIMITS[db.settings.aiMode === 'precise' ? 'precise' : 'fast'];
+const aiError = (text, extra = {}) => Object.assign(new Error(text), extra);
+const cancelled = () => aiError('Annullato', { cancelled: true });
+
+// Diario delle ultime richieste (Impostazioni → Intelligenza artificiale): aiuta a capire cosa non va
+function logAi(entry) {
+  const st = db.settings;
+  st.aiLog = [{ at: new Date().toISOString(), ...entry }, ...(st.aiLog || [])].slice(0, 15);
+  save();
+}
+
+// Le risposte a volte arrivano tra ``` o con testo attorno: si recupera il JSON
+function parseAiJson(text) {
+  try { return JSON.parse(text); } catch {}
+  const t = String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  try { return JSON.parse(t); } catch {}
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
+  throw aiError('Risposta incompleta dall\'AI.', { retryable: true });
+}
+
+// fetch con tempo massimo e annullamento (motivo nel segnale: 'cancel' dalla persona, 'timeout', 'done')
+async function aiFetch(url, init, signal, who) {
+  try {
+    return await fetch(url, { ...init, signal });
+  } catch (err) {
+    if (signal?.aborted) {
+      if (signal.reason === 'cancel') throw cancelled();
+      throw aiError(`${who} non ha risposto in tempo.`, { retryable: true, timeout: true });
+    }
+    throw aiError('Connessione assente o instabile. Riprova quando il segnale è buono.', { retryable: true, offline: true });
+  }
+}
+
+async function callClaude(content, { system = SYSTEM_PROMPT, schema = FOOD_SCHEMA, signal } = {}) {
+  const model = db.settings.model || 'claude-opus-5-5';
+  const fast = db.settings.aiMode !== 'precise';
   const body = {
     model,
-    max_tokens: 8000,
+    max_tokens: 16000,
     system,
     messages: [{ role: 'user', content }],
-    output_config: { format: { type: 'json_schema', schema } },
+    // stimare un pasto è un compito semplice: poco "ragionamento" = risposta rapida
+    output_config: { effort: fast ? 'low' : 'medium', format: { type: 'json_schema', schema } },
   };
   const headers = {
     'content-type': 'application/json',
@@ -1807,31 +1802,39 @@ async function callClaude(content, { system = SYSTEM_PROMPT, schema = FOOD_SCHEM
     'anthropic-version': '2023-06-01',
     'anthropic-dangerous-direct-browser-access': 'true',
   };
-  if (model !== 'claude-haiku-4-5') body.output_config.effort = 'medium';
-  if (model === 'claude-opus-5') {
-    // In caso di rifiuto dei classificatori, il server riprova con il modello di riserva consigliato.
+  if (model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5') {
+    // In caso di rifiuto dei classificatori, il server riprova da solo con un modello di riserva.
     body.fallbacks = 'default';
     headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
   }
-  let res;
+  const lim = aiLimits(), c = new AbortController(), t0 = Date.now()
+  const stop = setTimeout(() => c.abort('timeout'), lim.total);
+  const onCancel = () => c.abort('cancel');
+  signal?.addEventListener('abort', onCancel, { once: true });
   try {
-    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body) });
-  } catch {
-    throw new Error('Connessione assente. Riprova quando sei online.');
+    const res = await aiFetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body) }, c.signal, 'Claude');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data?.error?.message || `Errore ${res.status}`;
+      if (res.status === 401) throw aiError('Chiave API non valida. Controllala nelle impostazioni.');
+      if (res.status === 404) throw aiError('Questo modello Claude non è disponibile: scegline un altro nelle impostazioni.');
+      if (res.status === 429) throw aiError('Troppe richieste, riprova tra poco.');
+      if (res.status === 529 || res.status >= 500) throw aiError('Claude è momentaneamente sovraccarico, riprova tra poco.');
+      throw aiError(msg);
+    }
+    if (data.stop_reason === 'refusal') throw aiError('La richiesta non è stata elaborata. Prova a riformularla.');
+    if (data.stop_reason === 'max_tokens') throw aiError('Risposta troppo lunga: prova a dividere il pasto in più parti.');
+    const text = (data.content || []).find(b => b.type === 'text')?.text;
+    if (!text) throw aiError('Risposta vuota, riprova.');
+    const out = parseAiJson(text);
+    logAi({ provider: 'claude', model: data.model || model, ms: Date.now() - t0, ok: true });
+    return out;
+  } catch (err) {
+    if (!err.cancelled) logAi({ provider: 'claude', model, ms: Date.now() - t0, ok: false, err: err.message });
+    throw err;
+  } finally {
+    clearTimeout(stop); signal?.removeEventListener('abort', onCancel);
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const msg = data?.error?.message || `Errore ${res.status}`;
-    if (res.status === 401) throw new Error('Chiave API non valida. Controllala nelle impostazioni.');
-    if (res.status === 429) throw new Error('Troppe richieste, riprova tra poco.');
-    if (res.status === 529 || res.status >= 500) throw new Error('Servizio momentaneamente sovraccarico, riprova tra poco.');
-    throw new Error(msg);
-  }
-  if (data.stop_reason === 'refusal') throw new Error('La richiesta non è stata elaborata. Prova a riformularla.');
-  if (data.stop_reason === 'max_tokens') throw new Error('Risposta troppo lunga: prova a dividere il pasto in più parti.');
-  const text = (data.content || []).find(b => b.type === 'text')?.text;
-  if (!text) throw new Error('Risposta vuota, riprova.');
-  return JSON.parse(text);
 }
 
 // Google Gemini: ha un livello gratuito (con limiti di richieste al minuto e al giorno).
@@ -1848,20 +1851,20 @@ function toGeminiSchema(sc) {
 }
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
-async function geminiFetch(path, init = {}) {
+async function geminiFetch(path, init = {}, signal) {
+  // senza segnale (es. elenco dei modelli) vale comunque un tempo massimo
+  const own = signal ? null : new AbortController(), timer = own && setTimeout(() => own.abort('timeout'), 20000);
   let res;
   try {
-    res = await fetch(GEMINI_BASE + path, { ...init, headers: { 'content-type': 'application/json', 'x-goog-api-key': db.settings.geminiKey, ...(init.headers || {}) } });
-  } catch {
-    throw new Error('Connessione assente. Riprova quando sei online.');
-  }
+    res = await aiFetch(GEMINI_BASE + path, { ...init, headers: { 'content-type': 'application/json', 'x-goog-api-key': db.settings.geminiKey, ...(init.headers || {}) } }, signal || own.signal, 'Gemini');
+  } finally { if (timer) clearTimeout(timer); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = data?.error?.message || `Errore ${res.status}`;
-    if (res.status === 400 && /api key/i.test(msg)) throw new Error('Chiave Gemini non valida. Controllala nelle impostazioni.');
-    if (res.status === 403) throw new Error('Chiave Gemini non autorizzata. Controllala nelle impostazioni.');
-    const fail = (text, retryable) => Object.assign(new Error(text), { retryable, status: res.status, detail: msg });
-    if (res.status === 404) throw fail('Nessun modello Gemini disponibile: premi "Prova" nelle impostazioni per aggiornare l\'elenco.', true);
+    if (res.status === 400 && /api key/i.test(msg)) throw aiError('Chiave Gemini non valida. Controllala nelle impostazioni.');
+    if (res.status === 403) throw aiError('Chiave Gemini non autorizzata. Controllala nelle impostazioni.');
+    const fail = (text, retryable) => aiError(text, { retryable, status: res.status, detail: msg });
+    if (res.status === 404) throw fail('Il modello Gemini non è più disponibile.', true);
     if (res.status === 429) throw fail('Limite gratuito di Gemini raggiunto per ora. Riprova tra qualche minuto (o domani se hai finito le richieste del giorno).', true);
     if (res.status >= 500) throw fail('I server di Gemini sono sovraccarichi in questo momento, riprova tra poco.', true);
     throw fail(msg, false);
@@ -1869,36 +1872,61 @@ async function geminiFetch(path, init = {}) {
   return data;
 }
 
-// Se un modello è sovraccarico (503), ha finito la quota gratuita (429) o non è più disponibile (404), prova il successivo.
-// Parte dall'ultimo modello che ha funzionato; quelli che rispondono 404 vengono scartati per sempre.
+// Catena dei modelli: parte dall'ultimo che ha funzionato; quelli che rispondono 404 vengono scartati.
+// Se il primo tarda oltre "hedge", parte anche il successivo (al massimo due insieme): vince il primo che risponde.
 const GEMINI_FALLBACKS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
-async function callGemini(input) {
+function callGemini(input, outer) {
   const st = db.settings;
   const dead = new Set(st.geminiDead || []);
   const primary = st.aiMode === 'precise' ? (st.geminiModel || GEMINI_DEFAULT_MODEL) : GEMINI_FAST_MODEL;
-  const chain = [...new Set([primary, st.geminiWorking, ...GEMINI_FALLBACKS, ...(st.geminiModels || [])])]
+  const chain = [...new Set([st.geminiWorking, primary, ...GEMINI_FALLBACKS, ...(st.geminiModels || [])])]
     .filter(m => m && !dead.has(m)).slice(0, 5);
-  let lastErr;
-  for (const model of chain) {
-    try {
-      const out = await callGeminiModel(model, input);
-      if (st.geminiWorking !== model) { st.geminiWorking = model; save(); }
-      return out;
-    } catch (err) {
-      lastErr = err;
-      if (!err.retryable) throw err;
-      if (err.status === 404) {
-        st.geminiDead = [...dead.add(model)];
-        st.geminiModels = (st.geminiModels || []).filter(m => m !== model);
-        if (st.geminiWorking === model) st.geminiWorking = null;
-        save();
-      }
-    }
-  }
-  throw lastErr || new Error('Nessun modello Gemini disponibile al momento, riprova tra poco.');
+  const lim = aiLimits();
+  return new Promise((resolve, reject) => {
+    let next = 0, running = 0, finished = false, lastErr = null, hedgeTimer = null;
+    const ctrls = [];
+    const end = () => { finished = true; clearTimeout(totalTimer); clearTimeout(hedgeTimer); ctrls.forEach(c => c.abort('done')); outer?.removeEventListener('abort', onCancel); };
+    const fail = e => { if (!finished) { end(); reject(e); } };
+    const onCancel = () => fail(cancelled());
+    const totalTimer = setTimeout(() => fail(lastErr && !lastErr.timeout ? lastErr
+      : aiError('Gemini non risponde in questo momento.', { timeout: true, detail: `provati ${next} modelli in ${Math.round(lim.total / 1000)} s` })), lim.total);
+    const start = () => {
+      if (finished) return;
+      if (next >= chain.length) { if (!running) fail(lastErr || aiError('Nessun modello Gemini disponibile al momento, riprova tra poco.', { status: 404 })); return; }
+      const model = chain[next++], c = new AbortController(), t0 = Date.now();
+      ctrls.push(c); running++;
+      const t = setTimeout(() => c.abort('timeout'), lim.attempt);
+      callGeminiModel(model, input, c.signal).then(out => {
+        clearTimeout(t); running--;
+        if (finished) return;
+        logAi({ provider: 'gemini', model, ms: Date.now() - t0, ok: true });
+        if (st.geminiWorking !== model) { st.geminiWorking = model; save(); }
+        end(); resolve(out);
+      }, err => {
+        clearTimeout(t); running--;
+        if (finished || err.cancelled) return;
+        logAi({ provider: 'gemini', model, ms: Date.now() - t0, ok: false, err: err.message });
+        lastErr = err;
+        if (err.status === 404) {
+          st.geminiDead = [...dead.add(model)];
+          st.geminiModels = (st.geminiModels || []).filter(m => m !== model);
+          if (st.geminiWorking === model) st.geminiWorking = null;
+          save();
+        }
+        if (!err.retryable) return fail(err);
+        start(); // subito il modello successivo
+      });
+      // nessuna risposta dopo qualche secondo: parte anche il successivo
+      clearTimeout(hedgeTimer);
+      hedgeTimer = setTimeout(() => { if (running < 2) start(); }, lim.hedge);
+    };
+    if (outer?.aborted) return fail(cancelled());
+    outer?.addEventListener('abort', onCancel, { once: true });
+    start();
+  });
 }
 
-async function callGeminiModel(model, { prompt, images = [], audio = null, system = SYSTEM_PROMPT, schema = FOOD_SCHEMA }) {
+async function callGeminiModel(model, { prompt, images = [], audio = null, system = SYSTEM_PROMPT, schema = FOOD_SCHEMA }, signal) {
   const parts = images.map(data => ({ inline_data: { mime_type: 'image/jpeg', data } }));
   if (audio) parts.push({ inline_data: { mime_type: audio.mime, data: audio.data } });
   parts.push({ text: prompt });
@@ -1914,15 +1942,15 @@ async function callGeminiModel(model, { prompt, images = [], audio = null, syste
         ...(withThinking && thinking ? { thinkingConfig: thinking } : {}),
       },
     }),
-  });
+  }, signal);
   let data;
   try { data = await request(true); }
   catch (err) { if (thinking && err.status === 400) data = await request(false); else throw err; }
-  if (data.promptFeedback?.blockReason) throw new Error('La richiesta non è stata elaborata. Prova a riformularla.');
+  if (data.promptFeedback?.blockReason) throw aiError('La richiesta non è stata elaborata. Prova a riformularla.');
   const cand = data.candidates?.[0];
   const text = (cand?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
-  if (!text) throw new Error(cand?.finishReason === 'MAX_TOKENS' ? 'Risposta troppo lunga: prova a dividere il pasto in più parti.' : 'Risposta vuota, riprova.');
-  return JSON.parse(text);
+  if (!text) throw aiError(cand?.finishReason === 'MAX_TOKENS' ? 'Risposta troppo lunga: prova a dividere il pasto in più parti.' : 'Risposta vuota dal modello.', { retryable: cand?.finishReason !== 'MAX_TOKENS' });
+  return parseAiJson(text);
 }
 
 // Elenca i modelli "flash" disponibili per la chiave, dal più recente.
@@ -1935,15 +1963,32 @@ async function listGeminiModels() {
     .filter(n => /^gemini-[\d.]+-flash(-lite)?(-preview)?$/.test(n) && !(db.settings.geminiDead || []).includes(n))
     .sort((a, b) => /preview/.test(a) - /preview/.test(b) || ver(b) - ver(a) || /lite/.test(a) - /lite/.test(b));
 }
+// L'elenco dei modelli si aggiorna da solo (al massimo una volta a settimana, o quando un modello sparisce)
+async function refreshGeminiModels(force = false) {
+  const st = db.settings;
+  if (!st.geminiKey || (!force && st.geminiModelsAt && Date.now() - st.geminiModelsAt < 7 * 864e5)) return false;
+  try {
+    const models = await listGeminiModels();
+    st.geminiModelsAt = Date.now();
+    if (models.length) { st.geminiModels = models; st.geminiDead = []; if (!models.includes(st.geminiModel)) st.geminiModel = models.includes(GEMINI_DEFAULT_MODEL) ? GEMINI_DEFAULT_MODEL : models[0]; }
+    save(); return models.length > 0;
+  } catch { return false; }
+}
 
-function analyzeFood({ prompt, images = [], audio = null, system, schema }) {
+async function analyzeFood({ prompt, images = [], audio = null, system, schema, signal }) {
   if (db.settings.provider === 'claude') {
-    if (audio) throw new Error('Claude non accetta audio: usa la trascrizione dal vivo.');
+    if (audio) throw aiError('Claude non accetta audio: usa la trascrizione dal vivo.');
     const content = images.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }));
     content.push({ type: 'text', text: prompt });
-    return callClaude(content, { system, schema });
+    return callClaude(content, { system, schema, signal });
   }
-  return callGemini({ prompt, images, audio, system, schema });
+  const input = { prompt, images, audio, system, schema };
+  try { return await callGemini(input, signal); }
+  catch (err) {
+    // tutti i modelli noti sono spariti: si aggiorna l'elenco e si riprova una volta, senza chiedere nulla
+    if (err.status === 404 && await refreshGeminiModels(true)) return callGemini(input, signal);
+    throw err;
+  }
 }
 
 // Micronutrienti per 100 g dai valori della porzione restituiti dall'AI
@@ -1952,30 +1997,57 @@ const microFromAI = (it, k) => ({ sug: (it.sugar_g || 0) * k, sat: (it.saturated
 
 async function runAnalysis({ text, images = [], previews = [], audio = null }) {
   const preview = previews[0];
+  const ctrl = new AbortController();
   openSheet(`<h3>Analizzo…</h3>
     ${previews.length ? `<div class="scan"><img src="${previews[0]}" alt=""><div class="scan-beam"></div>${previews.length > 1 ? `<span class="scan-n">+${previews.length - 1} foto</span>` : ''}</div>`
       : `<div class="skel-wrap">${[0, 1, 2].map(() => '<div class="skel"><i></i><div><b></b><b></b></div></div>').join('')}</div>`}
-    <p class="center muted small"><span id="aiStep">Riconosco gli alimenti…</span> · <span id="aiSecs">0</span> s</p>`);
+    <p class="center muted small" role="status" aria-live="polite"><span id="aiStep">Riconosco gli alimenti…</span> · <span id="aiSecs">0</span> s</p>
+    <p class="center small ai-slow" id="aiSlow" hidden></p>
+    <button class="btn secondary" id="aiCancel">Annulla</button>`, s => {
+    $('#aiCancel', s).addEventListener('click', () => { ctrl.abort('cancel'); closeSheet(); });
+  });
+  // chiudere il pannello (indietro, trascinamento) annulla la richiesta
+  sheetCleanup = () => ctrl.abort('cancel');
   const steps = [audio ? 'Ascolto la registrazione…' : 'Riconosco gli alimenti…', 'Stimo le porzioni…', 'Calcolo calorie e macro…', 'Ultimi controlli…'];
   if (audio) $('#aiStep').textContent = steps[0];
   let stepI = 0;
   const stepTimer = setInterval(() => { const el = $('#aiStep'); if (!el) return clearInterval(stepTimer); stepI = Math.min(stepI + 1, steps.length - 1); el.textContent = steps[stepI]; }, 1400);
   const t0 = Date.now();
-  const tick = setInterval(() => { const el = $('#aiSecs'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); else clearInterval(tick); }, 500);
+  const tick = setInterval(() => {
+    const el = $('#aiSecs'); if (!el) return clearInterval(tick);
+    const secs = Math.round((Date.now() - t0) / 1000); el.textContent = secs;
+    const slow = $('#aiSlow');
+    if (slow && secs >= 10) { slow.hidden = false; slow.textContent = db.settings.provider === 'claude' ? 'Più lento del solito: aspetto ancora qualche secondo…' : 'Più lento del solito: provo anche un altro modello…'; }
+  }, 500);
   const what = images.length > 1 ? `${images.length} foto dello stesso pasto (più portate).` : 'Foto del mio pasto.';
   const prompt = audio ? 'Registrazione vocale: ti dico cosa ho mangiato.'
     : images.length ? (text ? `${what} Dettagli: ${text}` : what)
     : `Ho mangiato: ${text}`;
   try {
-    const out = await analyzeFood({ prompt, images, audio });
+    const out = await analyzeFood({ prompt, images, audio, signal: ctrl.signal });
+    if (ctrl.signal.aborted) return;
+    sheetCleanup = null;
     const items = mapAiItems(out);
+    if (!items.length) throw new Error('Non ho riconosciuto nessun alimento. Prova a descriverlo a parole o con una foto più vicina.');
     reviewResult(items, out.notes, preview);
   } catch (err) {
-    openSheet(`<h3>Qualcosa non va</h3><p>${esc(err.message)}</p>${err.detail ? `<p class="small muted">Dettaglio: ${esc(err.detail)}</p>` : ''}
-      <div class="btn-row"><button class="btn secondary" id="rClose">Chiudi</button><button class="btn" id="rRetry">Riprova</button></div>`, s => {
-      $('#rClose', s).addEventListener('click', closeSheet);
+    if (err.cancelled || ctrl.signal.aborted) return;
+    sheetCleanup = null;
+    const manual = !!text && !audio && !images.length;
+    openSheet(`<h3>${err.timeout ? 'L’AI non risponde' : 'Qualcosa non va'}</h3><p>${esc(err.message)}</p>
+      ${err.timeout ? '<p class="small muted">Capita quando i server sono carichi. Riprova tra poco oppure inserisci il pasto a mano: i valori degli alimenti comuni sono già nell’app.</p>' : ''}
+      ${err.detail ? `<p class="small muted">Dettaglio: ${esc(err.detail)}</p>` : ''}
+      <div class="btn-row"><button class="btn secondary" id="rManual">${manual ? 'Cerca a mano' : 'Inserisci a mano'}</button><button class="btn" id="rRetry">Riprova</button></div>`, s => {
+      $('#rManual', s).addEventListener('click', () => {
+        closeSheet(); openAddSheet(addMeal);
+        // la frase scritta diventa la ricerca tra gli alimenti dell'app
+        const si = $('#foodSearch');
+        if (si && manual) { si.value = text.split(/[,;]| e /)[0].replace(/\d+\s*g\s*(di)?/i, '').trim(); si.dispatchEvent(new Event('input')); si.focus(); }
+      });
       $('#rRetry', s).addEventListener('click', () => runAnalysis({ text, images, previews, audio }));
     });
+  } finally {
+    clearInterval(stepTimer); clearInterval(tick);
   }
 }
 
@@ -2083,7 +2155,6 @@ function reviewResult(items, notes, preview, edit = null) {
     </div>
     <p class="small muted">Puoi anche cambiare il nome di una voce (calorie e macro si ricalcolano), i grammi o togliere una voce con ×.</p>
     <div class="meal-pick">${MEALS.map(m => `<button class="chip ${m.id === meal ? 'on' : ''}" data-m="${m.id}">${m.label}</button>`).join('')}</div>
-    ${edit ? '' : '<label class="check"><input type="checkbox" id="rStar"> ⭐ Salva anche come pasto, per rimetterlo con un tocco</label>'}
     <div class="btn-row"><button class="btn secondary" id="rCancel">Annulla</button><button class="btn" id="rSave">${edit ? 'Salva modifiche' : 'Aggiungi al diario'}</button></div>`, s => {
     draw(s);
     $('#rFixGo', s).addEventListener('click', () => applyFix(s));
@@ -2097,7 +2168,6 @@ function reviewResult(items, notes, preview, edit = null) {
       const toAdd = valid.map(i => ({ name: i.name.trim(), grams: i.grams, per100: i.per100, veg: i.veg }));
       addEntries(toAdd, meal);
       addMeal = meal;
-      if ($('#rStar', s).checked) { saveMealForm(toAdd, meal); go('today'); return; }
       closeSheet(); toast(`Aggiunti ${valid.length} alimenti`); go('today');
     });
   });
@@ -3315,6 +3385,7 @@ function renderGoals(v) {
       <label class="field"><span>Modello</span><select id="sModel">${MODELS.map(m => `<option value="${m.id}" ${st.model === m.id ? 'selected' : ''}>${m.label}</option>`).join('')}</select></label>
     </div>
     <p class="small muted">Le chiavi restano solo su questo telefono e vengono inviate solo al servizio scelto.</p>
+    ${(st.aiLog || []).length ? `<details class="ai-log"><summary>Ultime richieste all’AI</summary><ul>${st.aiLog.map(l => `<li class="${l.ok ? 'ok' : 'ko'}"><b>${l.ok ? '✓' : '✕'}</b> ${new Date(l.at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(l.model || l.provider)} · ${(l.ms / 1000).toFixed(1)} s${l.ok ? '' : ` · ${esc(l.err || '')}`}</li>`).join('')}</ul></details>` : ''}
     <div class="btn-row"><button class="btn secondary" id="testKey">Prova</button><button class="btn" id="saveSettings">Salva</button></div>
   </div>
   <div class="card">
@@ -3577,6 +3648,7 @@ new ResizeObserver(topbarH).observe($('.topbar'));
 topbarH();
 render();
 importKeyFromLink();
+setTimeout(() => refreshGeminiModels(), 3000);
 if (baseFix) {
   const f = baseFix, vsGoal = db.goals.deficitRef === 'goal';
   const line = (label, a, b) => `<div><span>${label}</span><b>${a} → ${b}</b></div>`;
