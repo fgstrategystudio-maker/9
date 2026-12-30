@@ -92,7 +92,7 @@
     gl.useProgram(prog);
     'uLinea uT uAsp uMorf uFascio uPx uVelo uVeloV uAlfa uEntra uPosDa uPosA uRighe uF uRot uPunta uOnda'.split(' ').forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
     var piccolo = innerWidth < 780;
-    NMAX = N = piccolo ? 24000 : 56000;
+    NMAX = N = piccolo ? 18000 : 42000;
     var s = new Float32Array(NMAX * 4);
     for (i = 0; i < NMAX; i++) { s[i * 4] = Math.random(); s[i * 4 + 1] = Math.floor(Math.random() * 30) / 14.5 - 1; s[i * 4 + 2] = i % 4; s[i * 4 + 3] = Math.random(); }
     bufSeme = buffer(s);
@@ -177,7 +177,7 @@
     var rr = voci.map(function (v) { var r = v.getBoundingClientRect(); return my(r.top + r.height / 2); });
     var ps = posto('aree'), lista = conv.querySelector('.conv-voci').getBoundingClientRect();
     gl.uniform1f(U.uT, T); gl.uniform1f(U.uAsp, asp); gl.uniform1f(U.uMorf, m); gl.uniform1f(U.uFascio, fascio);
-    gl.uniform1f(U.uPx, dpr * Math.max(1.1, H / 680));
+    gl.uniform1f(U.uPx, dpr * Math.max(1.2, H / 620));
     gl.uniform1f(U.uVelo, stretto ? 0 : 1); gl.uniform1f(U.uVeloV, stretto ? 1 : 0);
     gl.uniform1f(U.uEntra, fermo ? 1 : 1 - Math.pow(1 - blocca(nato / 1.8), 3));
     gl.uniform4fv(U.uPosDa, posto(da)); gl.uniform4fv(U.uPosA, posto(a));
@@ -203,6 +203,7 @@
     if (!vivo) return;
     requestAnimationFrame(giro);
     var vero = (t - ultimo) / 1000, dt = Math.min(.05, vero); ultimo = t;
+    muovi(vero);
     var dove = sezione();
     cifre(dt, dove === 'cifre');
     if (dove) {
@@ -219,7 +220,7 @@
     if (vero < .25) { visti++; if (vero > .022) lenti++; }
     if (visti >= 40) { if (lenti > 16 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
   }
-  function spegni() { vivo = false; html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
+  function spegni() { vivo = false; viaggio = null; html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
 
   /* ---------- Uno scorrimento, una sezione ----------
      Rotella e trackpad: un gesto porta alla sezione dopo. Se una sezione e' piu' alta
@@ -232,19 +233,30 @@
       return { su: su, giu: h > 12 ? Math.min(fine, Math.round(su + h)) : su };
     }).concat([{ su: fine, giu: fine }]);
   }
-  var viaggio = null;
+  // Il viaggio e' una molla smorzata: risponde subito, non strappa a meta' e si posa piano.
+  // Se arriva un altro gesto cambia meta senza fermarsi. Lo muove giro(), prima di disegnare:
+  // cosi' testo e granelli si spostano nello stesso fotogramma.
+  var viaggio = null, MOLLA = 9.5;
   function vai(y) {
-    var da = scrollY, t0 = performance.now(), dur = 620, mio = viaggio = {};
-    (function passo(t) {
-      if (viaggio !== mio) return;
-      var p = blocca((t - t0) / dur), e = p < .5 ? 8 * p * p * p * p : 1 - Math.pow(-2 * p + 2, 4) / 2;
-      scrollTo({ top: da + (y - da) * e, behavior: 'instant' });
-      if (p < 1) requestAnimationFrame(passo); else viaggio = null;
-    })(t0);
+    if (viaggio) { viaggio.x += viaggio.meta - y; viaggio.meta = y; }
+    else viaggio = { meta: y, x: scrollY - y, v: 0 };
+    viaggio.lungo = Math.max(1, Math.abs(viaggio.x));
   }
+  function muovi(dt) {
+    if (!viaggio) return;
+    dt = Math.min(dt, .034);
+    var c = (viaggio.v + MOLLA * viaggio.x) * dt, e = Math.exp(-MOLLA * dt);
+    viaggio.x = (viaggio.x + c) * e; viaggio.v = (viaggio.v - MOLLA * c) * e;
+    // un filo d'attrito: gli ultimi pixel si chiudono, non strisciano
+    viaggio.x -= Math.sign(viaggio.x) * Math.min(Math.abs(viaggio.x), 55 * dt);
+    var fatto = Math.abs(viaggio.x) < .6;
+    scrollTo({ top: viaggio.meta + (fatto ? 0 : viaggio.x), behavior: 'instant' });
+    if (fatto) viaggio = null;
+  }
+  function inCorsa() { return viaggio && Math.abs(viaggio.x) > viaggio.lungo * .05; }
   // Ritorna true se il gesto e' stato preso in carico
   function avanza(verso, quanto) {
-    var y = scrollY, ps = passi(), i;
+    var y = viaggio ? viaggio.meta : scrollY, ps = passi(), i;
     for (i = 0; i < ps.length; i++) {
       var p = ps[i];
       if (p.giu > p.su && (verso > 0 ? y >= p.su - 2 && y < p.giu - 2 : y > p.su + 2 && y <= p.giu + 2)) {
@@ -260,7 +272,7 @@
     var ultimoT = 0, ultimoD = 0, preso = false;
     function occupato() { return D.querySelector('.nav.open, .has-mega.open'); }
     addEventListener('wheel', function (e) {
-      if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || occupato()) return;
+      if (!vivo || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || occupato()) return;
       if (e.target.closest && e.target.closest('textarea,select,.mega')) return;
       var d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), a = Math.abs(d), t = e.timeStamp;
       if (!a) return;
@@ -268,15 +280,15 @@
       // Un trackpad che cala dopo un intoppo e' ancora la coda di prima.
       var buco = t - ultimoT, nuovo = buco > 380 || (buco > 130 && a >= ultimoD) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
       ultimoT = t; ultimoD = a;
-      if (viaggio) { e.preventDefault(); return; }
+      if (inCorsa()) { e.preventDefault(); return; }
       if (preso && !nuovo) { e.preventDefault(); return; }   // coda d'inerzia del trackpad
       preso = avanza(d > 0 ? 1 : -1, d);
       if (preso) e.preventDefault();
     }, { passive: false });
     addEventListener('keydown', function (e) {
-      if (e.ctrlKey || e.metaKey || e.altKey || occupato() || (e.target !== D.body && e.target.closest('a,button,input,select,textarea,summary'))) return;
+      if (!vivo || e.ctrlKey || e.metaKey || e.altKey || occupato() || (e.target !== D.body && e.target.closest('a,button,input,select,textarea,summary'))) return;
       var v = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === ' ' ? -1 : 0;
-      if (v && (viaggio || avanza(v, 0))) e.preventDefault();
+      if (v && (inCorsa() || avanza(v, 0))) e.preventDefault();
     });
     addEventListener('pointerdown', function () { viaggio = null; }, { passive: true });
   }
@@ -296,6 +308,19 @@
     });
   }
 
+  // Le immagini si scaricano e si decodificano a pagina ferma, non mentre ci si arriva sopra
+  function prepara_immagini() {
+    if (navigator.connection && navigator.connection.saveData) return;
+    var fila = [].slice.call(D.querySelectorAll('main img[loading="lazy"]')), calma = window.requestIdleCallback || function (f) { setTimeout(f, 60); };
+    function una() {
+      var im = fila.shift(); if (!im) return;
+      im.loading = 'eager';
+      (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () { calma(una); });
+    }
+    function via() { calma(una); }
+    if (D.readyState === 'complete') via(); else addEventListener('load', via);
+  }
+
   function accendi() {
     html.classList.remove('ferma'); html.classList.add('viva');
     var barra = D.querySelector('.nav'); if (barra) html.style.setProperty('--nav-h', barra.offsetHeight + 'px');
@@ -308,9 +333,10 @@
     // Chi arriva con un'ancora va riportato al punto giusto: le altezze sono cambiate
     if (location.hash.length > 1) { var m = D.getElementById(location.hash.slice(1)); if (m) m.scrollIntoView({ behavior: 'instant' }); }
     ultimo = performance.now(); requestAnimationFrame(giro);
+    prepara_immagini();
   }
 
-  dpr = Math.min(devicePixelRatio || 1, innerWidth < 780 ? 2 : 1.5);
+  dpr = Math.min(devicePixelRatio || 1, innerWidth < 780 ? 1.75 : 1.5);
   var pronta = false;
   try { pronta = prepara(); } catch (e) { pronta = false; }
   if (!pronta) { html.classList.add('ferma', 'senza-gl'); if (tela && tela.parentNode) tela.remove(); return; }

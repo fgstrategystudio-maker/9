@@ -121,6 +121,9 @@ crema e legava le animazioni allo scorrimento: bocciata su entrambi i punti. Viv
 - **Leggera.** Il canvas disegna solo quando si vede, e se la scheda grafica fatica
   toglie granelli, non fluidita'. I fondi sopra al canvas sono al 99,8%, mai al 100:
   vedi la nota in scena.css.
+- **Il passaggio e' una molla smorzata** (`MOLLA` in scena.js), mossa nello stesso ciclo che
+  disegna i granelli. Durante lo scorrimento si animano solo opacita' e posizione: niente
+  sfocature, 3D o vetro nel menu. Le immagini si decodificano prima, a pagina ferma.
 - **Reti di sicurezza:** con "riduci movimento" la scena e' un'immagine ferma e compare
   "Attiva le animazioni"; senza WebGL o senza JavaScript la pagina scorre normale con
   gli stessi testi.

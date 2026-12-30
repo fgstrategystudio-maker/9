@@ -50,14 +50,19 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva main > .block:not(.conv):not(#risultati)::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 70px; background: linear-gradient(rgba(247, 246, 242, 0), rgba(247, 246, 242, .998)); pointer-events: none; }
 .viva main > .block { position: relative; }
 
+/* Il vetro sfocato del menu si ricalcola a ogni fotogramma di scorrimento: qui e' un fondo pieno */
+.viva .nav.scrolled { background: rgba(247, 246, 242, .97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 /* entrate: brevi, una volta sola */
-.viva .in.reveal { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--d, 0ms) * .5); }
-@keyframes arriva { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+/* `backwards` e non `both`: finita l'entrata il livello grafico si libera.
+   Si muovono solo opacita' e posizione: niente sfocature, niente 3D, niente testo che si riallarga. */
+.viva .in.reveal { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(var(--d, 0ms) * .5); }
+@keyframes arriva { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .viva .conv-voce, .viva .conv-payoff { opacity: 0; }
 .viva .conv.in .conv-voce { animation: nome .7s cubic-bezier(.16, 1, .3, 1) calc(var(--v) * 80ms) both; }
 .viva .conv.in .conv-payoff { animation: fuoco .8s cubic-bezier(.16, 1, .3, 1) .75s both; }
 @keyframes nome { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
-@keyframes fuoco { from { opacity: 0; filter: blur(10px); letter-spacing: .06em; } to { opacity: 1; filter: none; letter-spacing: -.04em; } }
+@keyframes fuoco { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
 
 /* CHI SONO: il filo di bronzo si traccia e accende i passi */
 .viva .head { margin-bottom: clamp(18px, 3.6vh, 44px); }
@@ -70,9 +75,8 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva .method > .in.reveal { animation-delay: calc(var(--d, 0ms) * 2 + 150ms); }
 
 /* CLIENTI: la griglia sta in una schermata, le tessere trovano posto */
-.viva .logos { perspective: 1400px; }
-.viva .logo.reveal.in { animation: posto .75s cubic-bezier(.16, 1, .3, 1) both; animation-delay: var(--d, 0ms); }
-@keyframes posto { from { opacity: 0; transform: translate3d(var(--dx), var(--dy), -260px) rotateX(24deg); } to { opacity: 1; transform: none; } }
+.viva .logo.reveal.in { animation: posto .7s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: var(--d, 0ms); }
+@keyframes posto { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.86); } to { opacity: 1; transform: none; } }
 .viva #clienti { overflow-x: clip; }
 .viva .sectors { margin-top: clamp(12px, 2.4vh, 24px); }
 
@@ -200,6 +204,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 @media (min-width: 621px) and (max-width: 980px) {
   .viva .logos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .viva .logo span { font-size: 11.5px; padding: 0 10px 10px; }
+  .viva .cta .form textarea { height: 84px; }
 }
 @media (max-width: 620px) {
   .viva .hero h1 { font-size: clamp(34px, min(10.6vw, 5.4vh), 60px); }
