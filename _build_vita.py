@@ -14,6 +14,8 @@ for f in sorted(glob.glob('*.html') + glob.glob('e[ns]/*.html') + glob.glob('pt/
     if f in FUORI or 'consent.js' not in s:
         continue
     home = '/scena.js' in s
+    # anche i file che vita.js affianca portano la versione: una copia vecchia rimasta nel browser farebbe le animazioni due volte
+    s = re.sub(r'((?:src|href)="(?:\.\./|/)?(?:anim\.js|script\.js%s))(?:\?v=\w+)?"' % ('' if home else r'|home\.css'), r'\g<1>?v=%s"' % V, s)
     s = re.sub(r'\n?[ \t]*<!-- vita -->.*?<!-- /vita -->', '', s, flags=re.S)
     pezzo = '\n  <!-- vita -->' + ('' if home else RIGA) + '<link rel="stylesheet" href="/vita.css?v=%s"><script src="/vita.js?v=%s" defer></script><!-- /vita -->' % (V, V)
     s, k = re.subn(r'\s*</head>', lambda m: pezzo + '\n</head>', s, count=1)
