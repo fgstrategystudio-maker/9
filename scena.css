@@ -48,6 +48,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva .hero .marquee-track { background: none; }
 /* il bordo delle sezioni opache sfuma, cosi' i fili non risultano tagliati di netto */
 .viva main > .block:not(.conv):not(#risultati)::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 70px; background: linear-gradient(rgba(247, 246, 242, 0), rgba(247, 246, 242, .998)); pointer-events: none; }
+.viva main > :is(#clienti, #institutional, #blog, #contatti)::before { display: none !important; }   /* prima di queste non ci sono fili: la sfumatura schiarirebbe solo foto e testi */
 .viva main > .block { position: relative; }
 
 /* Il vetro sfocato del menu si ricalcola a ogni fotogramma di scorrimento: qui e' un fondo pieno */
@@ -149,23 +150,31 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva #institutional.arrivata .case > div:not(.case-img) { animation: arriva .8s cubic-bezier(.16, 1, .3, 1) calc(400ms + var(--i, 0) * 180ms) backwards; }
 .viva #blog.arrivata .post { animation: arriva .8s cubic-bezier(.16, 1, .3, 1) calc(150ms + var(--i, 0) * 120ms) backwards; }
 
-/* ISTITUZIONALE: i due casi affiancati, in una schermata */
+/* ISTITUZIONALE: un caso per riga, con la foto intera di fianco. L'altezza della riga la decide
+   lo schermo (--foto) e la larghezza segue il 3:2: le foto non si tagliano mai. */
 @media (min-width: 981px) {
-  .viva .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 5vw, 72px); align-items: start; }
-  .viva .case { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .viva .cases { gap: clamp(16px, 3.4vh, 40px); }
+  .viva .case { --foto: min(31.5vh, 27vw); grid-template-columns: calc(var(--foto) * 1.5) minmax(0, 1fr); gap: clamp(28px, 3.4vw, 56px); align-items: center; }
   .viva .case:nth-child(2) .case-img { order: 0; }
-  .viva .case-img img { aspect-ratio: auto; height: clamp(150px, 29vh, 320px); object-position: 50% 35%; }
+  .viva .case-img img { height: var(--foto); }
+  .viva .case > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(20px, 2.4vw, 40px); align-content: center; }
+  .viva .case > div > :not(.case-dati) { grid-column: 1; }
+  .viva .case-dati { grid-column: 2; grid-row: 1 / span 4; align-self: center; border-left: 1px solid var(--line); padding-left: clamp(18px, 2.2vw, 36px); }
+  .viva #institutional .head h2 { font-size: clamp(30px, min(3.3vw, 5.4vh), 48px); max-width: none; }
   .viva .case h3 { font-size: clamp(23px, 2.1vw, 30px); margin-top: 6px; }
   .viva .case p { margin-top: 8px; font-size: 14.5px; line-height: 1.5; }
-  .viva .case dl { margin-top: 12px; padding-top: 12px; font-size: 13.5px; line-height: 1.45; gap: 5px 16px; }
-  .viva .press { margin-top: 12px; }
+  .viva .case dl { margin: 0; padding: 0; border: 0; grid-template-columns: minmax(0, 1fr); font-size: 14px; line-height: 1.45; gap: 2px; }
+  .viva .case dt:not(:first-child) { margin-top: 8px; }
+  .viva .press { margin-top: 10px; gap: 6px; }
+  .viva .press a { padding: 4px 10px; font-size: 12.5px; }
   .viva .logos { grid-template-columns: repeat(9, minmax(0, 1fr)); }
   .viva .plate { aspect-ratio: auto; height: clamp(84px, 13.5vh, 128px); }
   .viva .logo span { padding: 0 10px 10px; font-size: 11.5px; line-height: 1.3; }
   .viva .logo .tile-back { padding: 10px; gap: 5px; }
   .viva .logo .tile-back .tile-sector { font-size: 14px; }
   .viva .logo .tile-back .tile-work { font-size: 11.5px; padding: 0; }
-  .viva .post-cover img { aspect-ratio: auto; height: clamp(140px, 30vh, 300px); }
+  .viva .post-cover img { aspect-ratio: 16 / 10; height: auto; }   /* copertine intere */
+  .viva .post h3 { font-size: clamp(22px, 1.9vw, 28px); line-height: 1.12; }
   /* CONTATTI */
   .viva .cta .wrap { padding-block: 0; align-items: center; }
   .viva .cta h2 { font-size: clamp(40px, min(5.4vw, 9vh), 80px); }
@@ -197,8 +206,6 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .area p { font-size: 15px; }
   .viva .related-links { margin-top: 10px; gap: 6px; }
   .viva .related-links a { font-size: 12.5px; padding: 5px 11px; }
-  .viva .case-img img { height: 23vh; }
-  .viva .case { gap: 12px; }
   .viva .plate { height: 11.4vh; }
   .viva .sectors { margin-top: 10px; gap: 6px; }
   .viva .sector { padding: 5px 11px; font-size: 12.5px; }
@@ -221,10 +228,16 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .method p { margin-top: 3px; font-size: 14px; line-height: 1.4; }
   .viva .head { margin-bottom: 12px; }
   .viva .head h2 { font-size: 30px; margin-top: 4px; }
-  .viva .post-cover img { height: 118px; }
+  .viva .post h3 { font-size: 21px; }
   .viva .post p { font-size: 14px; line-height: 1.45; }
   .viva .results .res { padding-block: 7px; }
-  .viva .case-img img { height: 19vh; }
+  .viva .cases { gap: 16px; }
+  .viva .case { --foto: min(33.5vh, 208px); }
+  .viva .case h3 { font-size: 24px; margin-top: 4px; }
+  .viva .case p { margin-top: 6px; font-size: 14px; line-height: 1.45; }
+  .viva .case dl { font-size: 13px; line-height: 1.4; }
+  .viva .case dt:not(:first-child) { margin-top: 5px; }
+  .viva .press { margin-top: 8px; }
   .viva .cta .form { gap: 6px 14px; padding-block: 12px; }
   .viva .cta .form label { gap: 3px; font-size: 12.5px; }
   .viva .cta .form textarea { height: 40px; }
@@ -257,10 +270,11 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .cases, .viva .posts { gap: 16px; scroll-snap-type: x mandatory; align-items: flex-start; }
   .viva .cases > *, .viva .posts > * { flex: 0 0 86%; scroll-snap-align: start; }
   .viva .sectors > *, .viva .related-links > * { flex: none; }
-  .viva .case { gap: 12px; }
-  .viva .case-img img { aspect-ratio: auto; height: clamp(120px, 20vh, 260px); }
+  .viva .case { gap: 10px; }
+  .viva .press { margin-top: 10px; }
+  .viva .press a { padding: 5px 11px; }
   .viva .case h3 { font-size: 24px; margin-top: 4px; }
-  .viva .case p { margin-top: 8px; font-size: 14px; line-height: 1.45; }
+  .viva .case p { margin-top: 6px; font-size: 14px; line-height: 1.45; }
   .viva .case dl { margin-top: 10px; padding-top: 10px; font-size: 13px; line-height: 1.4; gap: 4px 12px; }
   .viva .press { margin-top: 10px; }
   .viva .post p { font-size: 14.5px; }

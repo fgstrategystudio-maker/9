@@ -323,6 +323,7 @@ Sta tutto in `vita.js` e `vita.css`, collegati da `_build_vita.py` (cambiare `V`
 **Don't**
 - Schede dentro schede, o file di schede uguali con l'icona sopra il titolo.
 - Gradienti, vetro, ombre colorate, testo in gradiente.
+- Foto e copertine tagliate a striscia per farle stare in una schermata: si cambia l'impaginazione, non la foto (foto 3:2, copertine 16:10).
 - Bianco puro come fondo di pagina.
 - Un secondo carattere "per dare personalità": la personalità è la scala.
 - Numeri grandi senza una prova sotto.
