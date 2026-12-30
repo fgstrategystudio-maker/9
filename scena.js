@@ -139,6 +139,7 @@
   /* ---------- Dove stanno le forme: seguono il loro posto nella pagina ---------- */
   var voci = [].slice.call(conv.querySelectorAll('.conv-voce')), postoSegno = conv.querySelector('.conv-segno'), postoCifra = ris.querySelector('.ris-figura'), postoCta = cta.querySelector('.cta-segno');
   var righe = [].slice.call(ris.querySelectorAll('.res')), figure = [];
+  if (voci.length !== 4 || !postoSegno || !postoCifra || !postoCta || !righe.length) return;
   function mx(px) { return (px / W * 2 - 1) * asp; } function my(py) { return 1 - py / H * 2; }
   function posto(k) {
     if (k === null) return [0, 0, 1, 0];
