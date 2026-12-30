@@ -298,6 +298,19 @@ sezione del sito.
 orizzontali, senza scheda intorno. La cifra è grande e leggera, la freccia di
 variazione è in bronzo testo, la data è allineata a destra.
 
+## Il movimento delle altre pagine
+
+Sta tutto in `vita.js` e `vita.css`, collegati da `_build_vita.py` (cambiare `V` quando cambiano i file, poi rilanciarlo). Nessuna classe da scrivere nelle pagine: lo script legge la struttura.
+
+- **Si scorre normale.** Il salto di sezione e' solo della home: qui si legge.
+- **Una volta, in meno di un secondo, quando la si ha davanti.** Titoli parola per parola, voci di elenco di lato, schede dal basso, foto che si aprono, numeri che salgono.
+- **La testata** ha le quattro correnti della home, disegnate a filo.
+- **Le copertine del blog si disegnano** (linee tracciate, barre che crescono) e si ridisegnano passandoci sopra.
+- **Gli articoli**: barra di lettura, indice a lato che segue il capitolo (solo se c'e' posto), testo che si scurisce all'altezza degli occhi, parole chiave evidenziate. I due toni del testo passano entrambi 4,5:1.
+- **Servizi**: righe che si tracciano e nomi che entrano; al passaggio del mouse un filo di bronzo, mai un riempimento.
+- **Mai toccare `.style` di un elemento esistente**: `site.css` riconosce i colori dal testo esatto dell'attributo `style`, e il browser lo riscrive. Si usano classi o elementi nuovi.
+- Senza JavaScript, con lo script bloccato o con le animazioni spente, la pagina e' intera e ferma.
+
 ## Do's and Don'ts
 
 **Do**

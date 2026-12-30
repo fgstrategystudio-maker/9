@@ -1,6 +1,4 @@
-// Animazioni delle pagine interne (stile Avorio): header in vetro, menu mobile,
-// comparsa morbida dei contenuti allo scorrimento. Il contenuto è sempre
-// visibile di base: l'animazione parte solo quando un elemento entra nello schermo.
+// Pagine interne: testata in vetro e menu. Le animazioni dei contenuti stanno in vita.js.
 (function () {
   var bar = document.querySelector('.topbar');
   if (bar) {
@@ -38,29 +36,5 @@
   // diversi sullo stesso invio, e insieme alla pagina grazie contavano
   // ogni richiesta due o tre volte.
 
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce || !('IntersectionObserver' in window)) return;
-
-  var sel = 'main h1, main h2, section h1, section h2, .blog-row, .blog-card, .service-card, .project-card, ' +
-            '.inst-service-card, .audience-card, .soft-card, .compare-item, .article-cover, .home-card-cover, ' +
-            'section figure, section form';
-  var seen = [];
-  document.querySelectorAll(sel).forEach(function (el) {
-    if (el.closest('.topbar') || el.closest('#fg-cookie')) return;
-    // niente animazioni annidate: se un antenato è già animato, salta
-    for (var i = 0; i < seen.length; i++) if (seen[i].contains(el)) return;
-    seen.push(el);
-  });
-  var io = new IntersectionObserver(function (entries) {
-    var k = 0;
-    entries.forEach(function (en) {
-      if (!en.isIntersecting) return;
-      io.unobserve(en.target);
-      en.target.style.setProperty('--fx-d', Math.min(k++, 6) * 70 + 'ms');
-      en.target.classList.add('fx-in');
-    });
-  }, { rootMargin: '0px 0px 6% 0px' });
-  // ciò che è già sullo schermo all'apertura resta fermo: si anima solo il resto
-  var vh = window.innerHeight;
-  seen.forEach(function (el) { if (el.getBoundingClientRect().top > vh) io.observe(el); });
+  // La comparsa dei contenuti sta in vita.js.
 })();

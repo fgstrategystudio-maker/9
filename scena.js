@@ -171,7 +171,8 @@
   /* ---------- Arrivi: l'animazione parte quando la sezione e' davanti, non mentre arriva ----------
      Uscita del tutto dallo schermo si riarma, cosi' tornandoci la si rivede. */
   var chi = D.getElementById('chi-sono'), clienti = D.getElementById('clienti'), quanti = null;
-  var arrivi = [conv, chi, clienti].filter(Boolean);
+  var altre = ['servizi', 'institutional', 'blog'].map(function (i) { return D.getElementById(i); });
+  var arrivi = [conv, chi, clienti].concat(altre).filter(Boolean);
   function arrivate() {
     arrivi.forEach(function (s) {
       var r = s.getBoundingClientRect(), c = s.classList;
@@ -190,7 +191,7 @@
     })(t0);
   }
   function monta() {
-    [chi, clienti].forEach(function (s) {
+    [chi, clienti].concat(altre).forEach(function (s) {
       var h = s && s.querySelector('h2'); if (!h) return;
       var parole = h.textContent.trim().split(/\s+/); h.textContent = '';
       parole.forEach(function (w, i) {
@@ -202,6 +203,7 @@
         }
       });
     });
+    altre.forEach(function (s) { if (s) s.querySelectorAll('.areas > *, .related-links > *, .cases > *, .posts > *').forEach(function (e) { e.style.setProperty('--i', [].indexOf.call(e.parentNode.children, e)); }); });
     if (chi) chi.querySelectorAll('.about-text > *, .method > div').forEach(function (e) { var i = [].indexOf.call(e.parentNode.children, e); e.style.setProperty('--i', i); });
     var griglia = clienti && clienti.querySelector('.logos'); if (!griglia) return;
     clienti.querySelectorAll('.sectors > *').forEach(function (e, i) { e.style.setProperty('--i', i); });
@@ -368,7 +370,6 @@
     if (fine) {
       addEventListener('pointermove', function (e) { pt.tx = mx(e.clientX); pt.ty = my(e.clientY); pt.tf = 1; }, { passive: true });
       D.addEventListener('mouseleave', function () { pt.tf = 0; });
-      D.querySelectorAll('.areas .area').forEach(function (el) { el.addEventListener('pointermove', function (e) { var r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true }); });
       gesti();
     }
     addEventListener('pointerdown', function (e) { if (!e.target.closest('a,button,input,select,textarea,label,.res')) onda = { x: mx(e.clientX), y: my(e.clientY), t: 0 }; }, { passive: true });

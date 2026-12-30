@@ -1,0 +1,84 @@
+/* Il movimento delle pagine interne (vedi vita.js). html.vita la mette una riga in testa alla
+   pagina, solo se le animazioni sono accese: senza, qui non si nasconde niente. */
+
+/* Da una pagina all'altra si passa in dissolvenza, col menu fermo */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .topbar, body > .nav { view-transition-name: menu; }
+  ::view-transition-old(root) { animation-duration: .22s; }
+  ::view-transition-new(root) { animation-duration: .34s; }
+}
+
+/* Finche' vita.js non e' pronto il contenuto aspetta. Se non arriva, dopo un secondo si vede. */
+html.vita:not(.pronta) :is(main, .hero) { opacity: 0; animation: v-ripiego .01s 1.2s forwards; }
+@keyframes v-ripiego { to { opacity: 1; } }
+html.vita body { animation: none; }
+html.vita :is(.reveal, .fade-in, .fx-in) { animation: none; }
+html.vita .aura { display: none; }
+
+.r1 { --r: 65ms; } .r2 { --r: 130ms; } .r3 { --r: 195ms; } .r4 { --r: 260ms; } .r5 { --r: 325ms; } .r6 { --r: 390ms; } .r7 { --r: 455ms; } .r8 { --r: 520ms; } .r9 { --r: 585ms; }
+html.vita .attesa { opacity: 0; }
+html.vita .attesa:focus-within { opacity: 1; }
+html.vita .entra { animation: v-sale .85s cubic-bezier(.16, 1, .3, 1) var(--r, 0ms) backwards; }
+html.vita .entra.solo-luce { animation-name: v-luce; }
+@keyframes v-sale { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes v-luce { from { opacity: 0; } to { opacity: 1; } }
+html.vita li.entra { animation-name: v-lato; }
+@keyframes v-lato { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+html.vita .entra.foto { animation: v-apre 1s cubic-bezier(.3, 0, .1, 1) var(--r, 0ms) backwards; }
+@keyframes v-apre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* I titoli salgono parola per parola, come in home */
+.parola { display: inline-block; overflow: hidden; overflow: clip; padding: .08em .06em .2em 0; margin: -.08em -.06em -.2em 0; vertical-align: top; }
+.parola > span { display: inline-block; }
+html.vita .titolo.entra { animation: none; }
+html.vita .titolo.entra .parola > span { animation: v-parola .9s cubic-bezier(.16, 1, .3, 1) calc(var(--r, 0ms) + var(--i) * 55ms) backwards; }
+@keyframes v-parola { from { transform: translateY(118%); } to { transform: none; } }
+
+/* Le quattro correnti in testata */
+.testata { position: relative !important; isolation: isolate; overflow: clip; }
+.correnti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+/* Le copertine che si disegnano */
+.tiene { position: relative; }
+.coperta { opacity: 0 !important; }
+.coperta.scopre { opacity: 1 !important; transition: opacity .5s !important; }
+.disegno { position: absolute; pointer-events: none; overflow: hidden; margin: 0; display: block; }
+.disegno > * { transform-box: fill-box; }
+.d-traccia { stroke-dasharray: 1; animation: d-traccia .8s cubic-bezier(.4, 0, .2, 1) backwards; }
+@keyframes d-traccia { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.d-sboccia, .d-cresce, .d-allunga { transform-box: fill-box; transform-origin: 50% 50%; animation: d-sboccia .7s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.d-cresce { transform-origin: 50% 100%; animation-name: d-cresce; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+.d-allunga { transform-origin: 0 50%; animation-name: d-allunga; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+.d-affiora { animation: d-affiora .7s ease backwards; }
+@keyframes d-sboccia { from { transform: scale(0); } }
+@keyframes d-cresce { from { transform: scaleY(0); } }
+@keyframes d-allunga { from { transform: scaleX(0); } }
+@keyframes d-affiora { from { opacity: 0; } }
+
+/* ---------- Leggere un articolo ---------- */
+.lettura { position: fixed; inset: 0 0 auto; height: 3px; background: #8A6F4E; transform: scaleX(0); transform-origin: 0 50%; z-index: 60; pointer-events: none; }
+/* tutti e due i toni passano 4,5:1 sull'avorio: chi salta avanti legge comunque */
+html.vita .riga { color: #6B675F !important; transition: color .9s ease; }
+html.vita .riga.letta { color: #2F2D29 !important; }
+html.vita p.riga > strong { background: linear-gradient(#E8DFD2, #E8DFD2) no-repeat 0 88% / 0 38%; transition: background-size 1s cubic-bezier(.3, 0, .1, 1) .25s; }
+html.vita p.riga.letta > strong { background-size: 100% 38%; }
+.riga::marker { color: #8A6F4E; }
+.filo { display: block; width: 46px; height: 2px; background: #8A6F4E; margin-bottom: 14px; transform-origin: 0 50%; }
+html.vita .attesa .filo { transform: scaleX(0); }
+html.vita .entra .filo { animation: v-filo .9s cubic-bezier(.3, 0, .1, 1) var(--r, 0ms) backwards; }
+@keyframes v-filo { from { transform: scaleX(0); } }
+
+.indice { position: fixed; top: 50%; translate: 0 -50%; max-height: calc(100vh - 150px); overflow: auto; scrollbar-width: none; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; font: 400 13px/1.35 Geist, "Helvetica Neue", Arial, sans-serif; z-index: 5; }
+.indice.vista { opacity: 1; visibility: visible; }
+.indice p { margin: 0 0 12px; color: #765F43; font-weight: 500; }
+.indice ol { position: relative; list-style: none; margin: 0; padding: 0 0 0 16px; }
+.indice ol::before, .indice ol > i { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: #DEDBD3; }
+.indice ol > i { width: 2px; background: #8A6F4E; transform: scaleY(0); transform-origin: 50% 0; }
+.indice li { margin: 0; }
+.indice a { display: block; padding: 5px 0; color: #6B675F; text-decoration: none; transition: color .3s, transform .4s cubic-bezier(.16, 1, .3, 1); }
+.indice a:hover, .indice a.fatta { color: #35332F; }
+.indice a.qui { color: #121212; font-weight: 500; transform: translateX(4px); }
+@media (max-width: 1080px) { .indice { display: none !important; } }
+
+@media print { html.vita .attesa { opacity: 1; } .indice, .lettura, .correnti { display: none; } html.vita .riga { color: inherit !important; } }

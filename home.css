@@ -232,13 +232,16 @@ section.alt { background: var(--bg-2); }
 /* SERVIZI: al passaggio del mouse la riga si riempie del colore d'accento tenue */
 .areas { border-top: 1px solid var(--ink); }
 .area { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) auto; gap: 8px 48px; align-items: baseline; padding: 32px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
-.area::before { content: ""; position: absolute; inset: 0 calc(-1 * clamp(12px, 2vw, 24px)); z-index: -1; background: var(--soft); transform: scaleY(0); transform-origin: bottom; transition: transform .45s var(--ease); border-radius: 4px; }
-.area:hover::before { transform: scaleY(1); }
-.area h3 { font-size: clamp(30px, 3.2vw, 42px); line-height: 1.05; transition: transform .45s var(--ease); }
-.area:hover h3 { transform: translateX(10px); }
-.area p { margin: 0; color: var(--muted); }
+.area::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: right; transition: transform .6s var(--ease); }
+.area h3 { font-size: clamp(30px, 3.2vw, 42px); line-height: 1.05; transition: transform .6s var(--ease), color .35s; }
+.area p { margin: 0; color: var(--muted); transition: color .35s; }
 .area .arrow { font-size: 20px; color: var(--muted); transition: transform .35s var(--ease), color .35s; }
-.area:hover .arrow { transform: translateX(6px) rotate(-45deg); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .area:hover::after { transform: none; transform-origin: left; }
+  .area:hover h3 { transform: translateX(12px); color: var(--accent-testo); }
+  .area:hover p { color: var(--ink); }
+  .area:hover .arrow { transform: translateX(8px); color: var(--accent-testo); }
+}
 
 /* INSTITUTIONAL come casi raccontati */
 .cases { display: grid; gap: clamp(56px, 7vw, 104px); }
@@ -390,8 +393,8 @@ footer.foot .payoff { display: block; margin-top: 7px; color: var(--accent-testo
 .ticks li::before { content: ""; position: absolute; left: 4px; top: 25px; width: 14px; height: 1px; background: var(--accent); }
 .ticks li span { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; }
 .area.static { cursor: default; }
-.area.static::before { display: none; }
-.area.static:hover h3 { transform: none; }
+.area.static::after { display: none; }
+.area.static:hover h3 { transform: none; color: inherit; }
 .faq { border-top: 1px solid var(--ink); }
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 24px; padding: 24px 0; font-size: clamp(19px, 1.8vw, 23px); font-weight: 400; letter-spacing: -.02em; color: var(--ink); }

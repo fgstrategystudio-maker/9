@@ -162,45 +162,6 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-// ── 1. Scroll reveal ──
-document.addEventListener("DOMContentLoaded", function () {
-  var revealSelectors = [
-    ".section-title", "section h2", ".page-hero h1", ".page-hero p",
-    ".service-card", ".project-row", ".blog-card", ".compare-card",
-    ".blog-row", ".metrics", ".logo-marquee-header", ".precontact-box",
-    ".lead-form-wrap", ".rich p", ".feature", ".soft-card"
-  ].join(",");
-
-  var els = document.querySelectorAll(revealSelectors);
-  els.forEach(function (el) {
-    // Non applicare nell'hero e nei caroselli orizzontali (evita movimento verticale su mobile)
-    if (el.closest(".hero")) return;
-    if (el.closest(".services-grid") || el.closest(".projects") ||
-        el.closest("#blogHomeTrack") || el.closest(".logo-marquee")) return;
-    el.classList.add("reveal");
-    // Stagger per elementi fratelli nella stessa griglia
-    var parent = el.parentNode;
-    var revealSiblings = Array.from(parent.children).filter(function (c) {
-      return c.classList.contains("reveal");
-    });
-    var idx = revealSiblings.indexOf(el);
-    if (idx > 0) el.style.transitionDelay = (idx * 0.09) + "s";
-  });
-
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1, rootMargin: "0px 0px -32px 0px" });
-
-  document.querySelectorAll(".reveal").forEach(function (el) {
-    observer.observe(el);
-  });
-});
-
 // ── 2. Counter animato per le metriche ──
 document.addEventListener("DOMContentLoaded", function () {
   function animateCounter(el) {
@@ -463,24 +424,6 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-// ── Hero H1 split-text word reveal ──
-document.addEventListener("DOMContentLoaded", function () {
-  var h1 = document.querySelector(".hero h1");
-  if (!h1) return;
-  var words = h1.textContent.trim().split(/\s+/);
-  h1.innerHTML = words.map(function (w, i) {
-    return '<span class="word" style="opacity:0;transform:translateY(14px) scale(.97);transition:opacity .55s cubic-bezier(.22,1,.36,1) ' + (0.08 + i * 0.055) + 's,transform .55s cubic-bezier(.22,1,.36,1) ' + (0.08 + i * 0.055) + 's">' + w + '</span>';
-  }).join(' ');
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      h1.querySelectorAll(".word").forEach(function (w) {
-        w.style.opacity = "1";
-        w.style.transform = "translateY(0) scale(1)";
-      });
-    });
-  });
-});
-
 // ── Magnetic buttons ──
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".btn.primary").forEach(function (btn) {
@@ -494,15 +437,6 @@ document.addEventListener("DOMContentLoaded", function () {
       btn.style.transform = "";
     });
   });
-});
-
-// ── Hero image parallax ──
-document.addEventListener("DOMContentLoaded", function () {
-  var heroPhoto = document.querySelector(".hero .hero-photo");
-  if (!heroPhoto) return;
-  window.addEventListener("scroll", function () {
-    heroPhoto.style.transform = "translateY(" + (window.scrollY * 0.12) + "px)";
-  }, { passive: true });
 });
 
 // Blog filtri categoria

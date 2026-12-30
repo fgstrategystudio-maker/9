@@ -6,7 +6,7 @@ pagina: qui non si scrive nessuna frase nuova, tranne il bottone per chi ha le
 animazioni spente nel sistema."""
 import io, re, sys
 
-V = '20261230e'
+V = '20261230f'
 MOTO = {'it': 'Attiva le animazioni', 'en': 'Turn animations on', 'es': 'Activar las animaciones', 'pt': 'Ativar as animações'}
 
 for lang, f in (('it', 'index.html'), ('en', 'en/index.html'), ('es', 'es/index.html'), ('pt', 'pt/index.html')):

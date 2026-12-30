@@ -127,20 +127,27 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva .res.attiva .fig, .viva .res.attiva h3 { color: var(--ink); }
 .viva .res.attiva::before { background: var(--accent); height: 2px; animation: draw .8s var(--ease) both; }
 
-/* SERVIZI: inchiostro che si apre dal puntatore */
+/* SERVIZI: le righe si tracciano una dopo l'altra e portano dentro nome e testo */
 .viva .area { padding-block: clamp(9px, 1.55vh, 26px); }
 .viva .area p { line-height: 1.45; font-size: 16px; }
 .viva .area h3 { font-size: clamp(26px, min(3vw, 5vh), 40px); }
 .viva .related-links { margin-top: clamp(12px, 2.4vh, 24px); }
-@media (hover: hover) and (pointer: fine) {
-  .viva .areas .area { transition: color .3s; }
-  .viva .areas .area::before { background: var(--ink); transform: none; clip-path: circle(0 at var(--mx, 10%) var(--my, 50%)); transition: clip-path .55s cubic-bezier(.16, 1, .3, 1); border-radius: 10px; }
-  .viva .areas .area:hover::before { clip-path: circle(1300px at var(--mx, 10%) var(--my, 50%)); }
-  .viva .areas .area:hover { color: var(--bg); }
-  .viva .areas .area p, .viva .areas .area .arrow { transition: color .3s, transform .4s var(--ease); }
-  .viva .areas .area:hover p { color: #C9C3B8; }
-  .viva .areas .area:hover .arrow { color: #CDAE82; }
-}
+.viva :is(#servizi, #institutional, #blog) .reveal { animation: none; }
+.viva :is(#servizi, #institutional, #blog):not(.arrivata) .reveal { opacity: 0; }
+.viva :is(#servizi, #institutional, #blog).arrivata .head > .reveal:not(:first-child) { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) .2s backwards; }
+.viva .area { border-bottom-color: transparent; }
+.viva .area::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--line); }
+.viva .arrivata .area::before { animation: traccia 1s cubic-bezier(.3, 0, .1, 1) calc(150ms + var(--i) * 110ms) backwards; transform-origin: left; }
+.viva .arrivata .area h3 { animation: lato-sx .8s cubic-bezier(.16, 1, .3, 1) calc(250ms + var(--i) * 110ms) backwards; }
+.viva .arrivata .area p { animation: arriva .8s cubic-bezier(.16, 1, .3, 1) calc(360ms + var(--i) * 110ms) backwards; }
+.viva .arrivata .area .arrow { animation: lato-sx .8s cubic-bezier(.16, 1, .3, 1) calc(480ms + var(--i) * 110ms) backwards; }
+@keyframes lato-sx { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+.viva .arrivata .related-links > * { animation: arriva .6s cubic-bezier(.16, 1, .3, 1) calc(800ms + var(--i, 0) * 35ms) backwards; }
+/* Istituzionale: le foto si aprono; Blog: le schede salgono e le copertine si disegnano (vita.js) */
+.viva #institutional.arrivata .case-img { animation: apre 1.1s cubic-bezier(.3, 0, .1, 1) calc(150ms + var(--i, 0) * 180ms) backwards; }
+@keyframes apre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.viva #institutional.arrivata .case > div:not(.case-img) { animation: arriva .8s cubic-bezier(.16, 1, .3, 1) calc(400ms + var(--i, 0) * 180ms) backwards; }
+.viva #blog.arrivata .post { animation: arriva .8s cubic-bezier(.16, 1, .3, 1) calc(150ms + var(--i, 0) * 120ms) backwards; }
 
 /* ISTITUZIONALE: i due casi affiancati, in una schermata */
 @media (min-width: 981px) {
