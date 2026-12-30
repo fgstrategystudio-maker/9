@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
   <link rel="dns-prefetch" href="https://www.google-analytics.com" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#F7F6F2" />
+  <meta name="theme-color" content="#0E0D0C" />
   <link rel="canonical" href="https://francescogizzi.com/pt" />
 <link rel="alternate" hreflang="it" href="https://francescogizzi.com/" />
 <link rel="alternate" hreflang="en" href="https://francescogizzi.com/en" />
@@ -64,10 +64,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/home.css?v=20261031b" />
+  <link rel="stylesheet" href="/home.css?v=20261230" />
+  <link rel="stylesheet" href="/scena.css?v=20261230" />
 </head>
 <body>
-<div class="nav">
+<div class="nav su-scuro">
   <div class="wrap">
     <a class="brand" href="/pt/"><img src="/assets/brand/fg-simbolo.svg" alt="" width="24" height="24" decoding="async" />Francesco Gizzi</a>
     <nav aria-label="Menu">
@@ -80,8 +81,7 @@
   <nav class="nav-panel" aria-label="Menu"><a href="#chi-sono">Sobre</a><details class="mm-services"><summary>Serviços</summary><div class="mm-list"><p class="mm-h">Consultoria</p><a href="/pt/consulenza-aziendale">Consultoria empresarial</a><a href="/pt/servizi-strategy">Consultoria estratégica</a><a href="/pt/servizi-marketing">Consultoria de marketing</a><a href="/pt/servizi-sales">Consultoria de vendas</a><a href="/pt/servizi-data">Dados e KPIs</a><p class="mm-h">Crescimento e processos</p><a href="/pt/audit-business">Auditoria de negócios e processos</a><a href="/pt/ottimizzazione-processi-aziendali">Otimização de processos</a><a href="/pt/sviluppo-business">Desenvolvimento de negócios</a><a href="/pt/consulenza-internazionalizzazione">Internacionalização</a><a href="/pt/institutional">Institucional</a><a class="mm-all" href="/pt/#servizi">Todos os serviços →</a></div></details><a href="#risultati">Resultados</a><a href="#institutional">Institucional</a><a href="#blog">Blog</a><a href="#contatti">Contato</a></nav>
 </div>
 
-<header class="hero">
-  <div class="aura" aria-hidden="true"><i></i><i></i></div>
+<header class="hero scuro">
   <div class="wrap">
     <div class="hero-body">
       <div class="eyebrow fade-in">Consultoria estratégica para PMEs, startups e scale-ups · Itália e internacional</div>
@@ -91,6 +91,7 @@
         <div class="ctas fade-in" style="--d:900ms">
           <a class="btn" href="#contatti">Solicite uma auditoria <span class="arr" aria-hidden="true">→</span></a>
           <a class="link" href="#risultati">Veja os resultados</a>
+          <button class="accendi-moto" type="button">Ativar as animações</button>
         </div>
       </div>
     </div>
@@ -108,6 +109,16 @@
 
 
 <main>
+  <section class="conv scuro" id="correnti" aria-label="Marketing · Dados · Vendas · Estratégia">
+    <div class="conv-palco">
+      <div class="conv-voce"><p class="conv-nome" style="--n:9"><span class="tile-sr">Marketing</span><span aria-hidden="true"><i style="--k:0">M</i><i style="--k:1">a</i><i style="--k:2">r</i><i style="--k:3">k</i><i style="--k:4">e</i><i style="--k:5">t</i><i style="--k:6">i</i><i style="--k:7">n</i><i style="--k:8">g</i></span></p><p class="conv-cosa">Posicionamento, funil, aquisição, conteúdo, performance e otimização contínua.</p></div>
+      <div class="conv-voce"><p class="conv-nome" style="--n:5"><span class="tile-sr">Dados</span><span aria-hidden="true"><i style="--k:0">D</i><i style="--k:1">a</i><i style="--k:2">d</i><i style="--k:3">o</i><i style="--k:4">s</i></span></p><p class="conv-cosa">Tracking, KPIs, dashboards e relatórios para decidir com base nos números.</p></div>
+      <div class="conv-voce"><p class="conv-nome" style="--n:6"><span class="tile-sr">Vendas</span><span aria-hidden="true"><i style="--k:0">V</i><i style="--k:1">e</i><i style="--k:2">n</i><i style="--k:3">d</i><i style="--k:4">a</i><i style="--k:5">s</i></span></p><p class="conv-cosa">Pipeline, conversão, processo comercial, materiais de vendas e desenvolvimento de negócios.</p></div>
+      <div class="conv-voce"><p class="conv-nome" style="--n:10"><span class="tile-sr">Estratégia</span><span aria-hidden="true"><i style="--k:0">E</i><i style="--k:1">s</i><i style="--k:2">t</i><i style="--k:3">r</i><i style="--k:4">a</i><i style="--k:5">t</i><i style="--k:6">é</i><i style="--k:7">g</i><i style="--k:8">i</i><i style="--k:9">a</i></span></p><p class="conv-cosa">Prioridades, roadmap, alinhamento entre funções e direção do crescimento.</p></div>
+      <div class="conv-fine"><img src="/assets/brand/fg-simbolo-negativo-t.svg" alt="" width="120" height="120" loading="lazy"><p class="conv-payoff">Alinhados para crescer</p></div>
+      <div class="conv-luce" aria-hidden="true"></div>
+    </div>
+  </section>
   <section class="block" id="chi-sono">
     <div class="wrap">
       <div class="about">
@@ -121,13 +132,13 @@
     </div>
   </section>
 
-  <section class="block alt" id="risultati">
+  <section class="block scuro" id="risultati">
     <div class="wrap">
       <div class="head">
         <div class="reveal"><div class="eyebrow">Resultados</div><h2>O trabalho se mede em números.</h2></div>
         <p class="reveal" style="--d:120ms">Alguns projetos recentes, em setores diferentes.</p>
       </div>
-      <div class="results"><div class="res reveal"><div class="fig" aria-label="0 → 40">0<span class="arrow" aria-hidden="true">→</span><span data-count="40">40</span></div><div><h3>Clientes B2B conquistados</h3><p>Startup proptech</p></div><div class="when">Em 6 meses</div></div><div class="res reveal"><div class="fig" aria-label="+110%"><span data-count="110" data-prefix="+" data-suffix="%">+110%</span></div><div><h3>ROI das campanhas online</h3><p>Empresa financeira</p></div><div class="when">Em 3 meses</div></div><div class="res reveal"><div class="fig" aria-label="+20%"><span data-count="20" data-prefix="+" data-suffix="%">+20%</span></div><div><h3>Faturamento mensal</h3><p>Grupo de restaurantes</p></div><div class="when">Em 2 meses</div></div><div class="res reveal"><div class="fig" aria-label="20+"><span data-count="20" data-suffix="+">20+</span></div><div><h3>Empresas acompanhadas toda semana</h3><p>Consultoria · marketing, desenvolvimento, vendas e dados</p></div><div class="when">De forma contínua</div></div></div>
+      <div class="results"><div class="results-palco"><div class="res reveal"><div class="fig" aria-label="0 → 40">0<span class="arrow" aria-hidden="true">→</span><span data-count="40">40</span></div><div><h3>Clientes B2B conquistados</h3><p>Startup proptech</p></div><div class="when">Em 6 meses</div></div><div class="res reveal"><div class="fig" aria-label="+110%"><span data-count="110" data-prefix="+" data-suffix="%">+110%</span></div><div><h3>ROI das campanhas online</h3><p>Empresa financeira</p></div><div class="when">Em 3 meses</div></div><div class="res reveal"><div class="fig" aria-label="+20%"><span data-count="20" data-prefix="+" data-suffix="%">+20%</span></div><div><h3>Faturamento mensal</h3><p>Grupo de restaurantes</p></div><div class="when">Em 2 meses</div></div><div class="res reveal"><div class="fig" aria-label="20+"><span data-count="20" data-suffix="+">20+</span></div><div><h3>Empresas acompanhadas toda semana</h3><p>Consultoria · marketing, desenvolvimento, vendas e dados</p></div><div class="when">De forma contínua</div></div></div></div>
     </div>
   </section>
 
@@ -178,7 +189,7 @@
   </section>
 </main>
 
-<section class="cta" id="contatti">
+<section class="cta scuro" id="contatti">
   <div class="wrap">
     <div class="cta-intro reveal">
       <h2>Vamos começar pelos seus números.</h2>
@@ -213,5 +224,6 @@
 <script src="/consent.js?v=20261119"></script>
 <script src="/form.js" defer></script>
 <script src="/home.js?v=20261031b" defer></script>
+<script src="/scena.js?v=20261230" defer></script>
 </body>
 </html>

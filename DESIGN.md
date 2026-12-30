@@ -101,6 +101,31 @@ riferimento originale è `assets/ads/filosofia-visiva.md`.
 - Piatto a riposo: l'ombra è una risposta a uno stato, non un materiale.
 - Il bronzo marca, non decora.
 
+## La scena (home)
+
+Le quattro home seguono un registro diverso dal resto del sito, per scelta di
+Francesco: spettacolari, non trattenute. La convergenza smette di essere quieta e
+diventa quello che si vede. Vive in `scena.js` e `scena.css`, caricati solo li';
+l'HTML lo monta `_build_scena.py`.
+
+- **Un'idea sola, detta fino in fondo.** Quattro correnti aggrovigliate (Marketing,
+  Data, Sales, Strategy) si ordinano una alla volta, convergono nel marchio, la luce
+  si apre dal suo vertice e diventa la pagina chiara. Le stesse particelle compongono
+  le cifre dei risultati e tornano marchio ai contatti. Un effetto che non racconta
+  questo non entra.
+- **Un canvas solo**, fisso dietro la pagina. `.scuro` e' una finestra che lo lascia
+  vedere. I fondi chiari sono opachi al 99,8%, mai al 100: vedi la nota in scena.css.
+- **Colori della notte:** fondo `#0E0D0C`, testo `#F4F1EA`, testo secondario `#B9B2A6`,
+  bronzo di luce `#CDAE82`. Nessuna tinta nuova: sono i colori del marchio in negativo.
+- **Dove c'e' testo la corrente si abbassa.** Lo fa lo shader (`uVelo`, `uVeloV`).
+- **Tre reti di sicurezza:** con "riduci movimento" la scena e' un'immagine ferma e
+  compare "Attiva le animazioni"; senza WebGL o senza JavaScript restano gli stessi
+  testi in elenco; se la scheda grafica fatica si tolgono granelli, non fluidita'.
+- Le cifre vengono lette dall'`aria-label` di `.fig`: per cambiare un risultato basta
+  l'HTML.
+
+Le regole qui sotto valgono per tutte le altre pagine, e per le sezioni chiare della home.
+
 ## Colors
 
 Una palette ristretta a tre famiglie, calibrata con ossessione: un avorio caldo,

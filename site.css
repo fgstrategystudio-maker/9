@@ -100,7 +100,7 @@ a[style*="background:var(--cta)"], button[style*="background:var(--cta)"],
   transition: background-color .3s !important;
 }
 a[style*="background:var(--cta)"]:hover, button[style*="background:var(--cta)"]:hover,
-.btn.primary:hover { background: var(--av-accent) !important; opacity: 1 !important; transform: none !important; }
+.btn.primary:hover { background: var(--av-accent-testo) !important; opacity: 1 !important; transform: none !important; }
 .btn.secondary { background: transparent !important; color: var(--av-ink) !important; border: 1px solid var(--av-line-2) !important; border-radius: 999px !important; }
 .btn { border-radius: 999px !important; }
 a[href]:hover { opacity: 1; }
@@ -218,7 +218,7 @@ form input[type="checkbox"] { accent-color: var(--av-accent); }
 .tb-langs a[aria-current="true"] { color: var(--av-ink) !important; background: var(--av-bg-2); }
 .tb-langs a:hover { color: var(--av-ink) !important; }
 .tb-pill { color: var(--av-bg) !important; background: var(--av-ink); padding: 10px 18px; border-radius: 999px; text-decoration: none; font-size: 14px; white-space: nowrap; transition: background-color .3s; }
-.tb-pill:hover { background: var(--av-accent); }
+.tb-pill:hover { background: var(--av-accent-testo); }
 .tb-menu { display: none; background: none; border: 1px solid var(--av-line-2); border-radius: 999px; padding: 8px 14px; font: 500 13px var(--av-sans); color: var(--av-ink); cursor: pointer; }
 .tb-panel { display: none; }
 
@@ -287,7 +287,7 @@ a[style*="background:var(--gold)"], button[style*="background:var(--gold)"] {
   font-family: var(--av-sans) !important;
   font-weight: 500 !important;
 }
-a[style*="background:var(--gold)"]:hover, button[style*="background:var(--gold)"]:hover { background: var(--av-accent) !important; }
+a[style*="background:var(--gold)"]:hover, button[style*="background:var(--gold)"]:hover { background: var(--av-accent-testo) !important; }
 [style*="color:#1a1305"] { color: var(--av-bg) !important; }
 [style*="color:#b8902f"] { color: var(--av-accent-testo) !important; }
 [style*="color:#b9933f"] { color: var(--av-accent-testo) !important; }
@@ -320,13 +320,13 @@ a[style*="background:var(--gold)"]:hover, button[style*="background:var(--gold)"
 .mega-col ul { list-style: none; margin: 0; padding: 0; }
 .mega-col a { display: block; padding: 8px 0; text-decoration: none; }
 .mega-col a b { display: block; font: 400 15px/1.3 "Geist", Arial, sans-serif; color: #121212; letter-spacing: -.01em; transition: color .2s; }
-.mega-col a span { display: block; font: 400 12.5px/1.4 "Geist", Arial, sans-serif; color: #8A867E; margin-top: 2px; }
-.mega-col a:hover b, .mega-col a[aria-current="page"] b { color: #8A6F4E; }
+.mega-col a span { display: block; font: 400 12.5px/1.4 "Geist", Arial, sans-serif; color: #625F58; margin-top: 2px; }
+.mega-col a:hover b, .mega-col a[aria-current="page"] b { color: var(--av-accent-testo); }
 .mega-card { background: #E8DFD2; border-radius: 10px; padding: 22px; display: flex; flex-direction: column; gap: 8px; align-self: start; }
 .mega-card p { margin: 0 !important; font: 400 13.5px/1.5 "Geist", Arial, sans-serif !important; color: #625F58 !important; }
 .mega-card .mega-q { font: 400 19px/1.2 "Geist", Arial, sans-serif !important; color: #121212 !important; letter-spacing: -.02em; }
 .mega-cta { margin-top: 8px; align-self: flex-start; background: #121212; color: #F7F6F2 !important; text-decoration: none; font: 500 13.5px "Geist", Arial, sans-serif; padding: 10px 16px; border-radius: 999px; transition: background-color .3s; }
-.mega-cta:hover { background: #8A6F4E; }
+.mega-cta:hover { background: var(--av-accent-testo); }
 .mega-all { font: 500 13px "Geist", Arial, sans-serif; color: #121212 !important; text-decoration: none; border-bottom: 1px solid #CFC8BC; align-self: flex-start; margin-top: 6px; }
 /* menu mobile */
 .mm-services { border-bottom: 1px solid #DEDBD3; }
@@ -418,3 +418,8 @@ p[style*="Hanken Grotesk"] {
   .privacy-table th:first-child, .privacy-table td:first-child { width: 22%; }
   .privacy-table th:last-child, .privacy-table td:last-child { width: 20%; }
 }
+
+/* Il bronzo che compare al passaggio del mouse e' testo anche lui: stessa soglia. */
+.sidebar-article-link:hover, .footer-linkedin:hover, .footer-privacy:hover,
+.partner-chip:hover, .breadcrumb a:hover { color: var(--av-accent-testo) !important; }
+.nav-dd-cta:hover { background: var(--av-accent-testo) !important; color: var(--av-bg) !important; opacity: 1; }
