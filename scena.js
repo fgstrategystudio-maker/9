@@ -168,6 +168,53 @@
     if (giroT > 2.7) { giri++; mostra((attiva + 1) % righe.length); }
   }
 
+  /* ---------- Arrivi: l'animazione parte quando la sezione e' davanti, non mentre arriva ----------
+     Uscita del tutto dallo schermo si riarma, cosi' tornandoci la si rivede. */
+  var chi = D.getElementById('chi-sono'), clienti = D.getElementById('clienti'), quanti = null;
+  var arrivi = [conv, chi, clienti].filter(Boolean);
+  function arrivate() {
+    arrivi.forEach(function (s) {
+      var r = s.getBoundingClientRect(), c = s.classList;
+      if (r.bottom <= 0 || r.top >= H) c.remove('arrivata');
+      else if (!c.contains('arrivata') && r.top < H * .42 && r.bottom > H * .42) { c.add('arrivata'); if (s === clienti) conta(); }
+    });
+  }
+  // "25+" sale da zero; il posto che occupa resta quello del numero finale
+  function conta() {
+    if (!quanti) return;
+    var fine = parseInt(quanti.dataset.n, 10), t0 = performance.now();
+    (function passo(t) {
+      var p = blocca((t - t0) / 1100);
+      quanti.textContent = Math.round(fine * (1 - Math.pow(1 - p, 3))) + '+';
+      if (p < 1) requestAnimationFrame(passo);
+    })(t0);
+  }
+  function monta() {
+    [chi, clienti].forEach(function (s) {
+      var h = s && s.querySelector('h2'); if (!h) return;
+      var parole = h.textContent.trim().split(/\s+/); h.textContent = '';
+      parole.forEach(function (w, i) {
+        var a = D.createElement('span'), b = D.createElement('span');
+        a.className = 'parola'; b.textContent = w; b.style.setProperty('--i', i); a.appendChild(b);
+        if (i) h.appendChild(D.createTextNode(' ')); h.appendChild(a);
+        if (s === clienti && !i && /^\d+\+$/.test(w)) {
+          quanti = b; b.dataset.n = w; a.style.minWidth = (a.getBoundingClientRect().width / parseFloat(getComputedStyle(h).fontSize)).toFixed(3) + 'em';
+        }
+      });
+    });
+    if (chi) chi.querySelectorAll('.about-text > *, .method > div').forEach(function (e) { var i = [].indexOf.call(e.parentNode.children, e); e.style.setProperty('--i', i); });
+    var griglia = clienti && clienti.querySelector('.logos'); if (!griglia) return;
+    clienti.querySelectorAll('.sectors > *').forEach(function (e, i) { e.style.setProperty('--i', i); });
+    var luce = D.createElement('i'); luce.className = 'luce'; luce.setAttribute('aria-hidden', 'true'); luce.appendChild(D.createElement('b')); griglia.appendChild(luce);
+    // ogni marchio parte sparso intorno alla griglia; arrivano a onda, in diagonale
+    var tutti = griglia.querySelectorAll('.logo'), colonne = getComputedStyle(griglia).gridTemplateColumns.split(' ').length, k = innerWidth < 780 ? .45 : 1;
+    tutti.forEach(function (el, i) {
+      var a = i * 2.399, r = (130 + (i * 53) % 170) * k, onda = i % colonne + Math.floor(i / colonne);
+      el.style.setProperty('--dx', Math.round(Math.cos(a) * r) + 'px'); el.style.setProperty('--dy', Math.round(Math.sin(a) * r) + 'px');
+      el.style.setProperty('--gira', Math.round(Math.sin(i * 1.7) * 16) + 'deg'); el.style.setProperty('--onda', onda);
+    });
+  }
+
   /* ---------- Disegno ---------- */
   var pt = { x: 0, y: 0, tx: 0, ty: 0, f: 0, tf: 0 }, onda = { x: 0, y: 0, t: 9 }, T = 11, nato = 0;
   function attributi(pos, b) { gl.enableVertexAttribArray(pos); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(pos, 4, gl.FLOAT, false, 0, 0); }
@@ -203,7 +250,7 @@
     if (!vivo) return;
     requestAnimationFrame(giro);
     var vero = (t - ultimo) / 1000, dt = Math.min(.05, vero); ultimo = t;
-    muovi(vero);
+    muovi(vero); arrivate();
     var dove = sezione();
     cifre(dt, dove === 'cifre');
     if (dove) {
@@ -278,7 +325,7 @@
       if (!a) return;
       // nuovo gesto: una pausa vera, una spinta piu' forte, o gli scatti tutti uguali di una rotella.
       // Un trackpad che cala dopo un intoppo e' ancora la coda di prima.
-      var buco = t - ultimoT, nuovo = buco > 380 || (buco > 130 && a >= ultimoD) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
+      var buco = t - ultimoT, nuovo = buco > 380 || (buco > 130 && (a > ultimoD * 1.2 + 2 || (a === ultimoD && a >= 20))) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
       ultimoT = t; ultimoD = a;
       if (inCorsa()) { e.preventDefault(); return; }
       if (preso && !nuovo) { e.preventDefault(); return; }   // coda d'inerzia del trackpad
@@ -302,10 +349,6 @@
     }
     addEventListener('pointerdown', function (e) { if (!e.target.closest('a,button,input,select,textarea,label,.res')) onda = { x: mx(e.clientX), y: my(e.clientY), t: 0 }; }, { passive: true });
     righe.forEach(function (r, i) { ['pointerenter', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { if (ev === 'pointerenter' && e.pointerType !== 'mouse') return; if (viaggio) return; scelto = true; if (attiva !== i) mostra(i); }); }); });
-    D.querySelectorAll('.logos .logo').forEach(function (el, i) {
-      var a = i * 2.399, r = 50 + (i * 53) % 90;
-      el.style.setProperty('--dx', Math.round(Math.cos(a) * r) + 'px'); el.style.setProperty('--dy', Math.round(Math.sin(a) * r) + 'px'); el.style.setProperty('--d', (i % 9) * 22 + 'ms');
-    });
   }
 
   // Le immagini si scaricano e si decodificano a pagina ferma, non mentre ci si arriva sopra
@@ -324,7 +367,7 @@
   function accendi() {
     html.classList.remove('ferma'); html.classList.add('viva');
     var barra = D.querySelector('.nav'); if (barra) html.style.setProperty('--nav-h', barra.offsetHeight + 'px');
-    vivo = true; nato = 0; misura(); interazioni(); mostra(0);
+    vivo = true; nato = 0; misura(); interazioni(); monta(); mostra(0);
     addEventListener('resize', function () { if (html.clientWidth !== W || Math.abs(innerHeight - H) > 120 || fine) misura(); }, { passive: true });
     var testi = righe.map(function (r) { return r.querySelector('.fig').getAttribute('aria-label').replace(/\s/g, ''); });
     function scrivi() { var f = testi.map(cifra); if (f.every(Boolean)) figure = f; else spegni(); }

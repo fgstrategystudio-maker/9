@@ -121,6 +121,10 @@ crema e legava le animazioni allo scorrimento: bocciata su entrambi i punti. Viv
 - **Leggera.** Il canvas disegna solo quando si vede, e se la scheda grafica fatica
   toglie granelli, non fluidita'. I fondi sopra al canvas sono al 99,8%, mai al 100:
   vedi la nota in scena.css.
+- **Le entrate partono all'arrivo**, non mentre la sezione scorre: `scena.js` mette `.arrivata`
+  quando la sezione e' davanti e la toglie quando esce, cosi' tornandoci si rivedono.
+  Chi sono: il titolo sale parola per parola, una luce di bronzo traccia il filo e accende
+  1, 2, 3. Clienti: il numero sale, i marchi volano al loro posto, poi passa una luce.
 - **Il passaggio e' una molla smorzata** (`MOLLA` in scena.js), mossa nello stesso ciclo che
   disegna i granelli. Durante lo scorrimento si animano solo opacita' e posizione: niente
   sfocature, 3D o vetro nel menu. Le immagini si decodificano prima, a pagina ferma.

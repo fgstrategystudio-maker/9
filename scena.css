@@ -59,24 +59,54 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva .in.reveal { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(var(--d, 0ms) * .5); }
 @keyframes arriva { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .viva .conv-voce, .viva .conv-payoff { opacity: 0; }
-.viva .conv.in .conv-voce { animation: nome .7s cubic-bezier(.16, 1, .3, 1) calc(var(--v) * 80ms) both; }
-.viva .conv.in .conv-payoff { animation: fuoco .8s cubic-bezier(.16, 1, .3, 1) .75s both; }
+.viva .conv.arrivata .conv-voce { animation: nome .7s cubic-bezier(.16, 1, .3, 1) calc(var(--v) * 80ms) both; }
+.viva .conv.arrivata .conv-payoff { animation: fuoco .8s cubic-bezier(.16, 1, .3, 1) .75s both; }
 @keyframes nome { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
 @keyframes fuoco { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
 
-/* CHI SONO: il filo di bronzo si traccia e accende i passi */
 .viva .head { margin-bottom: clamp(18px, 3.6vh, 44px); }
 .viva .head h2, .viva .about h2 { font-size: clamp(32px, min(4.4vw, 7.4vh), 60px); margin-top: 12px; }
 .viva .about-text { gap: 12px; font-size: 16px; line-height: 1.6; }
 .viva .method { position: relative; margin-top: clamp(24px, 5vh, 56px); }
-.viva .method::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
-.viva .method:has(.in)::before { transform: none; transition: transform 1.1s cubic-bezier(.3, 0, .1, 1) .15s; }
 .viva .method .n { font-size: clamp(48px, min(5.4vw, 9vh), 80px); line-height: 1; font-weight: 300; letter-spacing: -.05em; padding: 0; border: 0; }
-.viva .method > .in.reveal { animation-delay: calc(var(--d, 0ms) * 2 + 150ms); }
 
-/* CLIENTI: la griglia sta in una schermata, le tessere trovano posto */
-.viva .logo.reveal.in { animation: posto .7s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: var(--d, 0ms); }
-@keyframes posto { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.86); } to { opacity: 1; transform: none; } }
+/* CHI SONO e CLIENTI: partono con .arrivata, cioe' quando la sezione e' davanti (scena.js) */
+.viva :is(#chi-sono, #clienti) .reveal { animation: none; }
+.viva :is(#chi-sono, #clienti):not(.arrivata) :is(.reveal, .sectors > *) { opacity: 0; }
+.viva .parola { display: inline-block; overflow: hidden; overflow: clip; padding: .06em .06em .16em 0; margin: -.06em -.06em -.16em 0; vertical-align: top; }
+.viva .parola > span { display: inline-block; }
+.viva .arrivata .parola > span { animation: sale .85s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 70ms) backwards; }
+@keyframes sale { from { transform: translateY(115%); } to { transform: none; } }
+.viva .arrivata .eyebrow, .viva #clienti.arrivata .head p { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) .15s backwards; }
+
+/* Chi sono: i paragrafi arrivano di lato, una luce di bronzo traccia il filo e accende 1, 2, 3 */
+.viva .arrivata .about-text > * { animation: lato .8s cubic-bezier(.16, 1, .3, 1) calc(250ms + var(--i) * 110ms) backwards; }
+@keyframes lato { from { opacity: 0; transform: translateX(44px); } to { opacity: 1; transform: none; } }
+.viva .method::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.viva .arrivata .method::before { transform: none; animation: traccia 1.5s cubic-bezier(.45, 0, .3, 1) .3s backwards; }
+@keyframes traccia { from { transform: scaleX(0); } }
+.viva .method::after { content: ""; position: absolute; left: 0; width: 100%; top: -8px; height: 15px; opacity: 0; background: radial-gradient(circle 7.5px at calc(100% - 8px) 50%, var(--accent) 5px, rgba(138, 111, 78, .25) 5.5px, rgba(138, 111, 78, 0) 7.5px) no-repeat; pointer-events: none; }
+.viva .arrivata .method::after { animation: corre 1.5s cubic-bezier(.45, 0, .3, 1) .3s, corre 6s linear 3s infinite; }
+@keyframes corre { 0% { transform: translateX(calc(-100% + 16px)); opacity: 0; } 4%, 94% { opacity: 1; } 100% { transform: none; opacity: 0; } }
+.viva #chi-sono.arrivata .method > div { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) calc(450ms + var(--i) * 330ms) backwards; }
+.viva .method .n { transform-origin: 0 80%; }
+.viva .arrivata .method .n { animation: accende .8s cubic-bezier(.2, 1.5, .4, 1) calc(450ms + var(--i) * 330ms) backwards, battito 6s ease-in-out calc(3s + var(--i) * 2s) infinite; }
+
+@keyframes accende { from { transform: scale(.3); } to { transform: none; } }
+@keyframes battito { 0%, 16%, 100% { transform: none; } 6% { transform: scale(1.14); } }
+
+/* Clienti: la griglia sta in una schermata. I marchi volano al loro posto, poi passa una luce */
+.viva .logos { position: relative; }
+.viva #clienti.arrivata .logo { animation: posto .95s cubic-bezier(.16, 1, .3, 1) calc(var(--onda) * 45ms) backwards; }
+@keyframes posto { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--gira)) scale(.55); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+.viva #clienti.arrivata .plate img { animation: saluta .7s ease-in-out calc(1.15s + var(--onda) * 65ms); }
+@keyframes saluta { 45% { transform: scale(1.22); opacity: 1; } }
+.luce { display: none; }
+.viva .luce { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.viva .luce b { position: absolute; inset: -20% auto -20% 0; width: 34%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .75), rgba(255, 255, 255, 0)); opacity: 0; }
+.viva .arrivata .luce b { animation: luce 6.5s ease-in-out 1.1s infinite; }
+@keyframes luce { 0% { transform: translateX(-110%) skewX(-16deg); opacity: 1; } 24%, 100% { transform: translateX(320%) skewX(-16deg); opacity: 1; } }
+.viva #clienti.arrivata .sectors > * { animation: arriva .6s cubic-bezier(.16, 1, .3, 1) calc(650ms + var(--i) * 40ms) backwards; }
 .viva #clienti { overflow-x: clip; }
 .viva .sectors { margin-top: clamp(12px, 2.4vh, 24px); }
 
@@ -211,6 +241,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .about { gap: 14px; }
   .viva .about-text { font-size: 14.5px; line-height: 1.5; gap: 9px; }
   .viva .method { margin-top: 18px; }
+  .viva .method::after { display: none; }
   .viva .method > div, .viva .method > div + div { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 9px 0; column-gap: 8px; }
   .viva .method .n { grid-row: 1 / span 2; font-size: 38px; }
   .viva .method h3 { margin: 0; font-size: 16px; }
