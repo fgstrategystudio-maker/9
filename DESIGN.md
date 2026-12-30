@@ -125,9 +125,12 @@ crema e legava le animazioni allo scorrimento: bocciata su entrambi i punti. Viv
   quando la sezione e' davanti e la toglie quando esce, cosi' tornandoci si rivedono.
   Chi sono: il titolo sale parola per parola, una luce di bronzo traccia il filo e accende
   1, 2, 3. Clienti: il numero sale, i marchi volano al loro posto, poi passa una luce.
-- **Il passaggio e' una molla smorzata** (`MOLLA` in scena.js), mossa nello stesso ciclo che
-  disegna i granelli. Durante lo scorrimento si animano solo opacita' e posizione: niente
-  sfocature, 3D o vetro nel menu. Le immagini si decodificano prima, a pagina ferma.
+- **Il passaggio e' calmo**, poco piu' di un secondo: parte piano e si posa piano (`vai` e
+  `muovi` in scena.js, nello stesso ciclo che disegna i granelli). Una prima versione scattava
+  subito: bocciata. Chi esce sfuma, chi entra affiora (`cambio`). Durante lo scorrimento si
+  animano solo opacita' e posizione. Le immagini si decodificano prima, a pagina ferma.
+- **Schermi ingranditi.** Francesco lavora al 150%: in altezza restano 550-600px. Ogni sezione
+  va provata anche a 1280x585, e nessun testo puo' finire sotto il menu.
 - **Reti di sicurezza:** con "riduci movimento" la scena e' un'immagine ferma e compare
   "Attiva le animazioni"; senza WebGL o senza JavaScript la pagina scorre normale con
   gli stessi testi.

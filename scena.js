@@ -134,7 +134,7 @@
     for (i = 0; i < NMAX; i++) { var k = Math.floor(Math.random() * n) * 3; out[i * 4] = (pt[k] + Math.random() - (x0 + x1) / 2) / l * 2; out[i * 4 + 1] = ((y0 + y1) / 2 - pt[k + 1] - Math.random()) / l * 2; out[i * 4 + 2] = (Math.random() - .5) * .06; out[i * 4 + 3] = pt[k + 2]; }
     return { buf: buffer(out), h: (y1 - y0) / l * 2 };
   }
-  function misura() { W = html.clientWidth; H = innerHeight; asp = W / H; tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); gl.viewport(0, 0, tela.width, tela.height); }
+  function misura() { var barra = D.querySelector('.nav'); if (barra && vivo) html.style.setProperty('--nav-h', Math.min(110, barra.offsetHeight) + 'px'); W = html.clientWidth; H = innerHeight; asp = W / H; tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); gl.viewport(0, 0, tela.width, tela.height); }
 
   /* ---------- Dove stanno le forme: seguono il loro posto nella pagina ---------- */
   var voci = [].slice.call(conv.querySelectorAll('.conv-voce')), postoSegno = conv.querySelector('.conv-segno'), postoCifra = ris.querySelector('.ris-figura'), postoCta = cta.querySelector('.cta-segno');
@@ -176,7 +176,7 @@
     arrivi.forEach(function (s) {
       var r = s.getBoundingClientRect(), c = s.classList;
       if (r.bottom <= 0 || r.top >= H) c.remove('arrivata');
-      else if (!c.contains('arrivata') && r.top < H * .42 && r.bottom > H * .42) { c.add('arrivata'); if (s === clienti) conta(); }
+      else if (!c.contains('arrivata') && r.top < H * .62 && r.bottom > H * .4) { c.add('arrivata'); if (s === clienti) conta(); }
     });
   }
   // "25+" sale da zero; il posto che occupa resta quello del numero finale
@@ -215,6 +215,31 @@
     });
   }
 
+  /* ---------- Il cambio: chi esce sfuma, chi entra affiora ----------
+     Dipende solo da dove si trova la sezione, quindi vale con rotella, dito, menu e barra. Da ferma
+     non resta nessuno stile addosso: il testo torna nitido. Solo opacita': misurato, aggiungere uno
+     spostamento faceva perdere fotogrammi e questa no. */
+  var passiTutti = [].slice.call(D.querySelectorAll('.passo')).map(function (p) { return { el: p, figli: [].slice.call(p.children), ultimo: p === cta, mosso: false }; });
+  function dolce(x) { x = blocca(x); return x * x * (3 - 2 * x); }
+  function cambio() {
+    var libero = H * .02, modulo = cta.contains(D.activeElement);
+    passiTutti.forEach(function (p) {
+      var r = p.el.getBoundingClientRect(), esce = 0, entra = 0;
+      if (r.bottom > 0 && r.top < H) {
+        if (r.top > libero) entra = r.top / H;
+        else if (r.bottom < H - libero && !p.ultimo) esce = 1 - r.bottom / H;
+      }
+      if (p.ultimo && modulo) entra = 0;
+      if (!entra && !esce) { if (p.mosso) { p.mosso = false; p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); } return; }
+      var o = entra ? 1 - dolce((entra - .12) / .75) : 1 - dolce(esce / .84);
+      p.figli.forEach(function (f) {
+        if (!p.mosso) f.style.willChange = 'opacity';
+        f.style.opacity = o.toFixed(3);
+      });
+      p.mosso = true;
+    });
+  }
+
   /* ---------- Disegno ---------- */
   var pt = { x: 0, y: 0, tx: 0, ty: 0, f: 0, tf: 0 }, onda = { x: 0, y: 0, t: 9 }, T = 11, nato = 0;
   function attributi(pos, b) { gl.enableVertexAttribArray(pos); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(pos, 4, gl.FLOAT, false, 0, 0); }
@@ -250,7 +275,7 @@
     if (!vivo) return;
     requestAnimationFrame(giro);
     var vero = (t - ultimo) / 1000, dt = Math.min(.05, vero); ultimo = t;
-    muovi(vero); arrivate();
+    muovi(vero); arrivate(); cambio();
     var dove = sezione();
     cifre(dt, dove === 'cifre');
     if (dove) {
@@ -267,7 +292,7 @@
     if (vero < .25) { visti++; if (vero > .022) lenti++; }
     if (visti >= 40) { if (lenti > 16 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
   }
-  function spegni() { vivo = false; viaggio = null; html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
+  function spegni() { vivo = false; viaggio = null; passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
 
   /* ---------- Uno scorrimento, una sezione ----------
      Rotella e trackpad: un gesto porta alla sezione dopo. Se una sezione e' piu' alta
@@ -280,27 +305,23 @@
       return { su: su, giu: h > 12 ? Math.min(fine, Math.round(su + h)) : su };
     }).concat([{ su: fine, giu: fine }]);
   }
-  // Il viaggio e' una molla smorzata: risponde subito, non strappa a meta' e si posa piano.
-  // Se arriva un altro gesto cambia meta senza fermarsi. Lo muove giro(), prima di disegnare:
-  // cosi' testo e granelli si spostano nello stesso fotogramma.
-  var viaggio = null, MOLLA = 9.5;
+  // Il viaggio: parte piano, scorre calmo, si posa piano (curva a strappo minimo, quella dei
+  // movimenti naturali). Lo muove giro(), prima di disegnare: testo e granelli vanno insieme.
+  var viaggio = null;
   function vai(y) {
-    if (viaggio) { viaggio.x += viaggio.meta - y; viaggio.meta = y; }
-    else viaggio = { meta: y, x: scrollY - y, v: 0 };
-    viaggio.lungo = Math.max(1, Math.abs(viaggio.x));
+    var da = scrollY, quanto = Math.abs(y - da);
+    if (quanto < 1) { viaggio = null; return; }
+    viaggio = { da: da, meta: y, t: 0, dur: Math.min(1.15, .55 + .6 * quanto / innerHeight) };
   }
   function muovi(dt) {
     if (!viaggio) return;
-    dt = Math.min(dt, .034);
-    var c = (viaggio.v + MOLLA * viaggio.x) * dt, e = Math.exp(-MOLLA * dt);
-    viaggio.x = (viaggio.x + c) * e; viaggio.v = (viaggio.v - MOLLA * c) * e;
-    // un filo d'attrito: gli ultimi pixel si chiudono, non strisciano
-    viaggio.x -= Math.sign(viaggio.x) * Math.min(Math.abs(viaggio.x), 55 * dt);
-    var fatto = Math.abs(viaggio.x) < .6;
-    scrollTo({ top: viaggio.meta + (fatto ? 0 : viaggio.x), behavior: 'instant' });
-    if (fatto) viaggio = null;
+    viaggio.t += Math.min(dt, .07) / viaggio.dur;
+    var p = Math.pow(blocca(viaggio.t), .88), e = p * p * p * (p * (p * 6 - 15) + 10);
+    scrollTo({ top: viaggio.da + (viaggio.meta - viaggio.da) * e, behavior: 'instant' });
+    if (viaggio.t >= 1) { var poi = viaggio.poi; viaggio = null; if (poi) avanza(poi, 0); }
   }
-  function inCorsa() { return viaggio && Math.abs(viaggio.x) > viaggio.lungo * .05; }
+  function inCorsa() { return viaggio && viaggio.t < .86; }
+
   // Ritorna true se il gesto e' stato preso in carico
   function avanza(verso, quanto) {
     var y = viaggio ? viaggio.meta : scrollY, ps = passi(), i;
@@ -325,9 +346,11 @@
       if (!a) return;
       // nuovo gesto: una pausa vera, una spinta piu' forte, o gli scatti tutti uguali di una rotella.
       // Un trackpad che cala dopo un intoppo e' ancora la coda di prima.
-      var buco = t - ultimoT, nuovo = buco > 380 || (buco > 130 && (a > ultimoD * 1.2 + 2 || (a === ultimoD && a >= 20))) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
+      var buco = t - ultimoT, cala = a < ultimoD, nuovo = buco > 700 || (buco > 380 && !cala) || (buco > 130 && (a > ultimoD * 1.2 + 2 || (a === ultimoD && a >= 20))) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
       ultimoT = t; ultimoD = a;
-      if (inCorsa()) { e.preventDefault(); return; }
+      if (inCorsa()) {   // un secondo gesto staccato dal primo si mette in fila, non si perde
+        e.preventDefault(); if (buco > 250 && a >= 40 && !cala && viaggio.t > .4) viaggio.poi = d > 0 ? 1 : -1; return;
+      }
       if (preso && !nuovo) { e.preventDefault(); return; }   // coda d'inerzia del trackpad
       preso = avanza(d > 0 ? 1 : -1, d);
       if (preso) e.preventDefault();
@@ -335,7 +358,8 @@
     addEventListener('keydown', function (e) {
       if (!vivo || e.ctrlKey || e.metaKey || e.altKey || occupato() || (e.target !== D.body && e.target.closest('a,button,input,select,textarea,summary'))) return;
       var v = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === ' ' ? -1 : 0;
-      if (v && (inCorsa() || avanza(v, 0))) e.preventDefault();
+      if (!v) return;
+      if (inCorsa()) { e.preventDefault(); if (!e.repeat) viaggio.poi = v; } else if (avanza(v, 0)) e.preventDefault();
     });
     addEventListener('pointerdown', function () { viaggio = null; }, { passive: true });
   }
@@ -366,7 +390,6 @@
 
   function accendi() {
     html.classList.remove('ferma'); html.classList.add('viva');
-    var barra = D.querySelector('.nav'); if (barra) html.style.setProperty('--nav-h', barra.offsetHeight + 'px');
     vivo = true; nato = 0; misura(); interazioni(); monta(); mostra(0);
     addEventListener('resize', function () { if (html.clientWidth !== W || Math.abs(innerHeight - H) > 120 || fine) misura(); }, { passive: true });
     var testi = righe.map(function (r) { return r.querySelector('.fig').getAttribute('aria-label').replace(/\s/g, ''); });
