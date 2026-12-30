@@ -77,7 +77,7 @@
     '}'].join('\n');
   var FS = 'precision highp float;varying vec4 vC;uniform float uLinea;void main(){if(uLinea>.5){gl_FragColor=vC;return;}float a=smoothstep(.5,.15,length(gl_PointCoord-.5));gl_FragColor=vec4(vC.rgb,vC.a*a);}';
 
-  var tela, gl, U = {}, bufSeme, bufFili, nIndici, bufSegno, N, NMAX, dpr, W, H, asp;
+  var tela, gl, U = {}, bufSeme, bufFili, nIndici, bufSegno, N, NMAX, dpr, W, H, V, asp;
   function shader(tipo, src) { var s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
   function buffer(dati) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, dati, gl.STATIC_DRAW); return b; }
 
@@ -134,7 +134,9 @@
     for (i = 0; i < NMAX; i++) { var k = Math.floor(Math.random() * n) * 3; out[i * 4] = (pt[k] + Math.random() - (x0 + x1) / 2) / l * 2; out[i * 4 + 1] = ((y0 + y1) / 2 - pt[k + 1] - Math.random()) / l * 2; out[i * 4 + 2] = (Math.random() - .5) * .06; out[i * 4 + 3] = pt[k + 2]; }
     return { buf: buffer(out), h: (y1 - y0) / l * 2 };
   }
-  function misura() { var barra = D.querySelector('.nav'); if (barra && vivo) html.style.setProperty('--nav-h', Math.min(110, barra.offsetHeight) + 'px'); W = html.clientWidth; H = innerHeight; asp = W / H; tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); gl.viewport(0, 0, tela.width, tela.height); }
+  function misura() { var barra = D.querySelector('.nav'); if (barra && vivo) html.style.setProperty('--nav-h', Math.min(110, barra.offsetHeight) + 'px'); W = html.clientWidth; V = innerHeight;
+    // il foglio e' alto quanto lo schermo senza le barre del browser (100lvh): sul telefono e' piu' della parte visibile
+    H = tela.clientHeight || V; asp = W / H; tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); gl.viewport(0, 0, tela.width, tela.height); }
 
   /* ---------- Dove stanno le forme: seguono il loro posto nella pagina ---------- */
   var voci = [].slice.call(conv.querySelectorAll('.conv-voce')), postoSegno = conv.querySelector('.conv-segno'), postoCifra = ris.querySelector('.ris-figura'), postoCta = cta.querySelector('.cta-segno');
@@ -152,7 +154,7 @@
   /* ---------- Regia: ogni sezione chiede una forma, il tempo fa il resto ---------- */
   var ora = null, passa = null, fascio = 0, DURATA = 1.15;
   function sezione() {
-    var c = H / 2, q = null;
+    var c = V / 2, q = null;
     [['hero', hero], ['aree', conv], ['cifre', ris.closest('section')], ['cta', cta]].forEach(function (s) { var r = s[1].getBoundingClientRect(); if (r.top <= c && r.bottom > c) q = s[0]; });
     return q;
   }
@@ -176,8 +178,8 @@
   function arrivate() {
     arrivi.forEach(function (s) {
       var r = s.getBoundingClientRect(), c = s.classList;
-      if (r.bottom <= 0 || r.top >= H) c.remove('arrivata');
-      else if (!c.contains('arrivata') && r.top < H * .62 && r.bottom > H * .4) { c.add('arrivata'); if (s === clienti) conta(); }
+      if (r.bottom <= 0 || r.top >= V) c.remove('arrivata');
+      else if (!c.contains('arrivata') && r.top < V * .62 && r.bottom > V * .4) { c.add('arrivata'); if (s === clienti) conta(); }
     });
   }
   // "25+" sale da zero; il posto che occupa resta quello del numero finale
@@ -224,12 +226,12 @@
   var passiTutti = [].slice.call(D.querySelectorAll('.passo')).map(function (p) { return { el: p, figli: [].slice.call(p.children), ultimo: p === cta, mosso: false }; });
   function dolce(x) { x = blocca(x); return x * x * (3 - 2 * x); }
   function cambio() {
-    var libero = H * .02, modulo = cta.contains(D.activeElement);
+    var libero = V * .02, modulo = cta.contains(D.activeElement);
     passiTutti.forEach(function (p) {
       var r = p.el.getBoundingClientRect(), esce = 0, entra = 0;
-      if (r.bottom > 0 && r.top < H) {
-        if (r.top > libero) entra = r.top / H;
-        else if (r.bottom < H - libero && !p.ultimo) esce = 1 - r.bottom / H;
+      if (r.bottom > 0 && r.top < V) {
+        if (r.top > libero) entra = r.top / V;
+        else if (r.bottom < V - libero && !p.ultimo) esce = 1 - r.bottom / V;
       }
       if (p.ultimo && modulo) entra = 0;
       if (!entra && !esce) { if (p.mosso) { p.mosso = false; p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); } return; }
@@ -248,7 +250,8 @@
   function disegna(da, a, m, dt, fermo) {
     var e = 1 - Math.exp(-dt * 9), stretto = W < 980;
     pt.x += (pt.tx - pt.x) * e; pt.y += (pt.ty - pt.y) * e; pt.f += (pt.tf - pt.f) * e * .6; onda.t += dt;
-    var rr = voci.map(function (v) { var r = v.getBoundingClientRect(); return my(r.top + r.height / 2); });
+    var sg = postoSegno.getBoundingClientRect();
+    var rr = voci.map(function (v, i) { if (stretto) return my(sg.top + sg.height * (.04 + i * .15)); var r = v.getBoundingClientRect(); return my(r.top + r.height / 2); });
     var ps = posto('aree'), lista = conv.querySelector('.conv-voci').getBoundingClientRect();
     gl.uniform1f(U.uT, T); gl.uniform1f(U.uAsp, asp); gl.uniform1f(U.uMorf, m); gl.uniform1f(U.uFascio, fascio);
     gl.uniform1f(U.uPx, dpr * Math.max(1.2, H / 620));
@@ -390,9 +393,9 @@
   }
 
   function accendi() {
-    html.classList.remove('ferma'); html.classList.add('viva');
+    clearTimeout(window.__scena); html.classList.remove('ferma'); html.classList.add('viva');
     vivo = true; nato = 0; misura(); interazioni(); monta(); mostra(0);
-    addEventListener('resize', function () { if (html.clientWidth !== W || Math.abs(innerHeight - H) > 120 || fine) misura(); }, { passive: true });
+    addEventListener('resize', function () { V = innerHeight; if (html.clientWidth !== W || Math.abs((tela.clientHeight || V) - H) > 2 || fine) misura(); }, { passive: true });
     var testi = righe.map(function (r) { return r.querySelector('.fig').getAttribute('aria-label').replace(/\s/g, ''); });
     function scrivi() { var f = testi.map(cifra); if (f.every(Boolean)) figure = f; else spegni(); }
     scrivi();
@@ -406,7 +409,7 @@
   dpr = Math.min(devicePixelRatio || 1, innerWidth < 780 ? 1.75 : 1.5);
   var pronta = false;
   try { pronta = prepara(); } catch (e) { pronta = false; }
-  if (!pronta) { html.classList.add('ferma', 'senza-gl'); if (tela && tela.parentNode) tela.remove(); return; }
+  if (!pronta) { clearTimeout(window.__scena); html.classList.remove('viva'); html.classList.add('ferma', 'senza-gl'); if (tela && tela.parentNode) tela.remove(); return; }
   if (ridotto) {
     // Chi ha chiesto meno movimento vede un'immagine ferma nell'apertura, e un bottone se cambia idea
     html.classList.add('ferma', 'chiesto');

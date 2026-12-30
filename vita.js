@@ -53,8 +53,8 @@
       });
       s.removeAttribute('width'); s.removeAttribute('height'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice'); s.setAttribute('aria-hidden', 'true');
       s.setAttribute('class', 'disegno');
-      var su = im.offsetParent, padre = im.parentNode;
-      if (su !== padre) padre.classList.add('tiene');
+      // il riferimento e' sempre il genitore diretto: con offsetParent cambiava a entrata finita, e il disegno saltava
+      var padre = im.parentNode; if (getComputedStyle(padre).position === 'static') padre.classList.add('tiene');
       s.style.cssText = 'left:' + im.offsetLeft + 'px;top:' + im.offsetTop + 'px;width:' + im.offsetWidth + 'px;height:' + im.offsetHeight + 'px;border-radius:' + getComputedStyle(im).borderRadius;
       padre.insertBefore(s, im.nextSibling);
       setTimeout(function () { im.classList.add('scopre'); setTimeout(function () { s.remove(); fine(); }, 520); }, 950 + 750);

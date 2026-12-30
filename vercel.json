@@ -9,6 +9,15 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/assets/font/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/escludimi",
       "headers": [
         {

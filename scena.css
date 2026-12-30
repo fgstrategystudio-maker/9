@@ -30,6 +30,11 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .ris-figura, .cta-segno { display: none; }
 
 /* ================= VIVA: una sezione per schermata ================= */
+/* altezza vera del menu, cosi' al primo disegno e' gia' tutto al suo posto (scena.js poi la misura) */
+.viva { --nav-h: 83px; }
+@media (min-width: 981px) and (max-height: 660px) { .viva { --nav-h: 61px; } }
+@media (max-width: 620px) { .viva { --nav-h: 75px; } }
+@media (max-width: 620px) and (max-height: 780px) { .viva { --nav-h: 57px; } }
 .viva [id] { scroll-margin-top: 0; }
 .viva .passo { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 .viva .passo > .wrap { width: 100%; }
@@ -46,6 +51,9 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 }
 .viva .conv-palco { padding-block: 0; }
 .viva .hero .marquee-track { background: none; }
+.viva .hero-proof-row { height: 40px; }
+.viva .hero-proof-row.is-marquee { height: 68px; }   /* 40 piu' i 14+14 di margine interno, che i margini negativi compensano */
+.viva .hero-proof-row:not(.is-marquee) { flex-wrap: nowrap; overflow: hidden; }   /* una riga sola anche prima che parta il nastro: il titolo non si sposta */
 /* il bordo delle sezioni opache sfuma, cosi' i fili non risultano tagliati di netto */
 .viva main > .block:not(.conv):not(#risultati)::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 70px; background: linear-gradient(rgba(247, 246, 242, 0), rgba(247, 246, 242, .998)); pointer-events: none; }
 .viva main > :is(#clienti, #institutional, #blog, #contatti)::before { display: none !important; }   /* prima di queste non ci sono fili: la sfumatura schiarirebbe solo foto e testi */
@@ -117,6 +125,11 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva .ris-figura { display: block; grid-row: 1 / span 4; height: clamp(180px, 46vh, 460px); }
 .viva .results .res { grid-column: 2; grid-template-columns: 104px minmax(0, 1fr); gap: 2px 18px; align-items: baseline; padding-block: clamp(12px, 2.2vh, 20px); cursor: pointer; }
 .viva .results-palco { row-gap: 0; }
+@media (min-width: 981px) {
+  /* i granelli restano nella meta' sinistra: la colonna dei testi e il titolo hanno il fondo pieno, col bordo sfumato */
+  .viva main > #risultati { background: linear-gradient(90deg, rgba(247, 246, 242, 0) calc(50% + 28px), rgba(247, 246, 242, .998) calc(50% + 50px)); }
+  .viva #risultati .head { --f: rgba(247, 246, 242, .998); background: var(--f); box-shadow: 0 0 18px 14px var(--f), -60px 0 18px 14px var(--f); }
+}
 .viva .results .res.in.reveal { animation: none; }
 .viva .results .res::before { background: var(--line); animation: none; }
 .viva .results .res:last-child::after { display: none; }
@@ -196,6 +209,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 
 /* Portatili bassi: stessa schermata, meno aria */
 @media (min-width: 981px) and (max-height: 830px) {
+  .viva main > .block::before { height: 20px !important; }
   .viva .about-text { font-size: 16.5px; line-height: 1.55; gap: 11px; }
   .viva main > .passo, .viva .cta.passo { padding-block: calc(var(--nav-h, 84px) + 12px) 12px; }
   .viva .head { margin-bottom: 16px; }
@@ -249,10 +263,11 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 @media (max-width: 980px) {
   .conv-palco { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .conv-fine { justify-self: center; }
-  .conv-voci { gap: 15px; }
-  .conv-nome { font-size: clamp(32px, 9.4vw, 60px); }
-  .conv-cosa { font-size: 14px; margin-top: 4px !important; max-width: min(21em, 74vw); }
-  .conv-segno { height: clamp(130px, 25vh, 260px); }
+  /* due per riga: resta posto per il marchio, che deve vedersi tutto senza scorrere */
+  .conv-voci { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.6vh, 32px) 20px; }
+  .conv-nome { font-size: clamp(28px, 8vw, 54px); }
+  .conv-cosa { font-size: 13.5px; line-height: 1.4; margin-top: 4px !important; max-width: 24em; }
+  .conv-segno { height: clamp(150px, 36vh, 380px); }
   .conv-payoff { margin-top: 6px !important; }
   .viva main > .passo, .viva .cta.passo { padding-block: calc(var(--nav-h, 74px) + 12px) 18px; }
   .viva .head { gap: 8px; margin-bottom: 16px; }
@@ -260,11 +275,15 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .head p { font-size: 15px; line-height: 1.5; }
   /* risultati */
   .viva .results-palco { grid-template-columns: minmax(0, 1fr); }
-  .viva .ris-figura { grid-row: auto; height: clamp(110px, 20vh, 220px); margin-bottom: 14px; }
-  .viva .results .res { grid-column: 1; grid-template-columns: 92px minmax(0, 1fr); padding-block: 10px; }
-  .viva .res .fig { font-size: 23px; }
-  .viva .res h3 { font-size: 16.5px; }
-  .viva .res p, .viva .res .when { font-size: 13.5px; }
+  /* i granelli si vedono solo nel loro riquadro: i testi hanno il fondo pieno, da bordo a bordo, e non ci passa niente sopra */
+  .viva #risultati .head, .viva .results .res { --f: rgba(247, 246, 242, .998); background: var(--f); box-shadow: -48px 0 0 var(--f), 48px 0 0 var(--f); }
+  .viva .ris-figura { grid-row: auto; height: clamp(120px, 22vh, 240px); margin-bottom: 10px; }
+  .viva .results .res { grid-column: 1; grid-template-columns: 96px minmax(0, 1fr); gap: 0 14px; padding-block: 9px; }
+  .viva .res .fig { font-size: 23px; grid-row: 1; }
+  .viva .res > div:nth-child(2) { grid-row: 1 / span 2; }
+  .viva .res h3 { font-size: 16px; }
+  .viva .res p { font-size: 13px; line-height: 1.4; }
+  .viva .res .when { grid-column: 1; grid-row: 2; font-size: 12.5px; line-height: 1.3; }
   /* Le file che non stanno in una schermata si sfogliano di lato, col dito */
   .viva .cases, .viva .posts, .viva .sectors, .viva .related-links { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(-1 * clamp(16px, 4vw, 48px)); padding-inline: clamp(16px, 4vw, 48px); scroll-padding-inline: clamp(16px, 4vw, 48px); }
   .viva .cases, .viva .posts { gap: 16px; scroll-snap-type: x mandatory; align-items: flex-start; }
@@ -285,6 +304,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .cta .form textarea { height: 84px; }
 }
 @media (max-width: 620px) {
+  .viva main > .block::before { height: 24px !important; }
   .viva .hero h1 { font-size: clamp(34px, min(10.6vw, 5.4vh), 60px); }
   .viva .about { gap: 14px; }
   .viva .about-text { font-size: 14.5px; line-height: 1.5; gap: 9px; }
@@ -312,7 +332,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .cta .form textarea { height: 46px; }
   .viva .cta .form .btn { padding-block: 14px; }
 }
-/* Telefoni corti */
+/* Il telefono vero: con le barre del browser aperte restano 600-700px in altezza, non 844 */
 @media (max-width: 620px) and (max-height: 780px) {
   .viva main > .passo, .viva .cta.passo { padding-block: calc(var(--nav-h, 74px) + 6px) 10px; }
   .viva .hero .hero-body { padding-block: 6px 12px; }
@@ -321,11 +341,31 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .hero .stats div { padding-block: 10px; }
   .viva .hero .hero-proof { padding-block: 12px; }
   .viva .about-text { font-size: 13.5px; }
-  .viva .ris-figura { height: 92px; margin-bottom: 6px; }
   .viva .results .res { padding-block: 7px; }
   .viva .area { padding-block: 6px; }
   .viva .area h3 { font-size: 21px; }
-  .viva .case-img img { height: 108px; }
+  .viva .nav .wrap { padding-block: 11px; }
+  .viva .head { margin-bottom: 12px; }
+  .viva .head h2, .viva .about h2 { font-size: 27px; margin-top: 6px; }
+  .viva .head p { font-size: 14px; line-height: 1.45; margin-top: 6px; }
+  .viva :is(#institutional, #servizi) .head p, .viva .cta-intro > p { display: none; }
+  .viva .about { gap: 10px; }
+  .viva .about-text { line-height: 1.45; gap: 7px; }
+  .viva .method { margin-top: 10px; }
+  .viva .method > div, .viva .method > div + div { padding: 6px 0; }
+  .viva .method .n { font-size: 32px; }
+  .viva .method h3 { font-size: 15px; }
+  .viva .method p { font-size: 13px; }
+  .viva .sectors { margin-top: 8px; }
+  .viva .cases > * { flex-basis: 84%; }
+  .viva .case p { font-size: 12.8px; line-height: 1.4; }
+  .viva .case h3 { font-size: 21px; }
+  .viva .case dl { margin-top: 7px; padding-top: 7px; font-size: 12.5px; line-height: 1.35; gap: 2px 10px; }
+  .viva .press { margin-top: 7px; }
+  .viva .related-links { margin-top: 8px; }
+  .viva .cta .wrap { gap: 8px; }
+  .viva .cta h2 { font-size: 30px; }
+  .viva .cta .form { gap: 6px 10px; padding: 11px 12px; }
+  .viva .cta .form input:not([type="checkbox"]), .viva .cta .form select, .viva .cta .form textarea { padding-block: 6px; }
   .viva .case p, .viva .area p { font-size: 13px; }
-  .viva .conv-voci { gap: 9px; }
 }

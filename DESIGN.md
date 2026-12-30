@@ -298,6 +298,13 @@ sezione del sito.
 orizzontali, senza scheda intorno. La cifra è grande e leggera, la freccia di
 variazione è in bronzo testo, la data è allineata a destra.
 
+### La scena sul telefono
+
+- **Provare a 390x660 e 360x606, non a 390x844**: con le barre del browser aperte l'altezza vera e' quella.
+- Il foglio delle particelle e' alto `100lvh`, piu' della parte visibile: le posizioni si calcolano su `H` (il foglio), le sezioni su `V` (la parte visibile).
+- I granelli stanno nel loro riquadro. Titoli e righe dei risultati hanno il fondo pieno: niente passa sopra al testo.
+- La versione animata si accende con una riga in testa alla pagina, prima del primo disegno. Il carattere e' nel sito (`assets/font`), chiesto per primo. Aprendo non si deve vedere nessuna versione intermedia.
+
 ## Il movimento delle altre pagine
 
 Sta tutto in `vita.js` e `vita.css`, collegati da `_build_vita.py` (cambiare `V` quando cambiano i file, poi rilanciarlo). Nessuna classe da scrivere nelle pagine: lo script legge la struttura.
