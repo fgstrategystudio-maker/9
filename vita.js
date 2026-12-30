@@ -22,11 +22,15 @@
      poi torna l'immagine vera e la copia si toglie. */
   var testi = {}, inCorso = 0, SVG = 'http://www.w3.org/2000/svg';
   function eCopertina(im) { return im.tagName === 'IMG' && /\/img\/cover\/[^?]+\.svg/.test(im.src); }
+  function testo(im) { return testi[im.src] = testi[im.src] || fetch(im.src).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+  // si scaricano una schermata prima, cosi' il disegno parte subito
+  var prepara = new IntersectionObserver(function (v) { v.forEach(function (e) { if (e.isIntersecting) { prepara.unobserve(e.target); testo(e.target).catch(function () {}); } }); }, { rootMargin: '900px 0px' });
   function disegna(im) {
     if (im._disegna || inCorso > 4) return; im._disegna = true; inCorso++;   // scorrendo in fretta non se ne disegnano dieci insieme
     var fine = function () { inCorso--; im._disegna = false; im.classList.remove('coperta', 'scopre'); };
     im.classList.add('coperta');
-    (testi[im.src] = testi[im.src] || fetch(im.src).then(function (r) { if (!r.ok) throw 0; return r.text(); })).then(function (t) {
+    // se in un quarto di secondo non c'e', si mostra l'immagine e basta
+    Promise.race([testo(im), new Promise(function (ok, no) { setTimeout(no, 250); })]).then(function (t) {
       var s = D.importNode(new DOMParser().parseFromString(t, 'image/svg+xml').documentElement, true);
       if (s.namespaceURI !== SVG || s.nodeName !== 'svg') throw 0;
       var id = 'c' + Math.random().toString(36).slice(2, 7), forme = [];
@@ -57,6 +61,7 @@
     }).catch(fine);
   }
   function ridisegna(im) {   // passandoci sopra col mouse si ridisegna
+    prepara.observe(im);
     if (!mouse) return;
     (im.closest('a,.blog-card,.blog-row') || im).addEventListener('pointerenter', function () { disegna(im); });
   }

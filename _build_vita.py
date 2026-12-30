@@ -5,7 +5,7 @@ Una riga in testa mette html.vita solo se le animazioni sono accese, prima che l
 si disegni: cosi' il contenuto non lampeggia. Nelle home va solo vita.js, per le copertine."""
 import glob, io, re
 
-V = '20261230a'
+V = '20261230b'
 RIGA = "<script>matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)||document.documentElement.classList.add('vita')</script>"
 FUORI = {'firma.html', 'includimi.html', 'notrack.html', 'escludimi.html'}
 n = 0
