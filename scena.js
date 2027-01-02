@@ -153,9 +153,11 @@
 
   /* ---------- Regia: ogni sezione chiede una forma, il tempo fa il resto ---------- */
   var ora = null, passa = null, fascio = 0, DURATA = 1.15;
+  var scene = [['hero', hero], ['aree', conv], ['cifre', ris.closest('section')], ['cta', cta]];
   function sezione() {
     var c = V / 2, q = null;
-    [['hero', hero], ['aree', conv], ['cifre', ris.closest('section')], ['cta', cta]].forEach(function (s) { var r = s[1].getBoundingClientRect(); if (r.top <= c && r.bottom > c) q = s[0]; });
+    if (viaggio && viaggio.entra) { scene.forEach(function (s) { if (s[1] === viaggio.entra) q = s[0]; }); return q; }
+    scene.forEach(function (s) { var r = s[1].getBoundingClientRect(); if (r.top <= c && r.bottom > c) q = s[0]; });
     return q;
   }
   function inVista(el) { var r = el.getBoundingClientRect(); return r.top < H && r.bottom > 0; }
@@ -179,6 +181,7 @@
     arrivi.forEach(function (s) {
       var r = s.getBoundingClientRect(), c = s.classList;
       if (r.bottom <= 0 || r.top >= V) c.remove('arrivata');
+      else if (viaggio && viaggio.entra === s && viaggio.t * viaggio.dur < RITARDO) return;
       else if (!c.contains('arrivata') && r.top < V * .62 && r.bottom > V * .4) { c.add('arrivata'); if (s === clienti) conta(); }
     });
   }
@@ -219,13 +222,15 @@
     });
   }
 
-  /* ---------- Il cambio: chi esce sfuma, chi entra affiora ----------
-     Dipende solo da dove si trova la sezione, quindi vale con rotella, dito, menu e barra. Da ferma
-     non resta nessuno stile addosso: il testo torna nitido. Solo opacita': misurato, aggiungere uno
-     spostamento faceva perdere fotogrammi e questa no. */
+  /* ---------- Il cambio col dito o con la barra: chi esce sfuma, chi entra affiora ----------
+     Dipende solo da dove si trova la sezione. Da ferma non resta nessuno stile addosso: il testo
+     torna nitido. Sul telefono, dove il browser lo sa fare, ci pensa scena.css (animation-timeline),
+     che lavora insieme allo scorrimento e non un fotogramma dopo. */
+  var dalCss = !fine && window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
   var passiTutti = [].slice.call(D.querySelectorAll('.passo')).map(function (p) { return { el: p, figli: [].slice.call(p.children), ultimo: p === cta, mosso: false }; });
   function dolce(x) { x = blocca(x); return x * x * (3 - 2 * x); }
   function cambio() {
+    if (dalCss || (viaggio && viaggio.entra)) return;
     var libero = V * .02, modulo = cta.contains(D.activeElement);
     passiTutti.forEach(function (p) {
       var r = p.el.getBoundingClientRect(), esce = 0, entra = 0;
@@ -275,6 +280,17 @@
     gl.drawArrays(gl.POINTS, 0, N);
   }
 
+  // Dove c'e' da leggere il fondo si spegne piano, invece di essere tagliato dal bordo di una sezione
+  var luceFondo = 1;
+  function fondo(dove, dt) {
+    if (!fine) return 1;
+    var meta = !dove || (dove === 'cta' && W < 981) ? 0 : 1, prima = luceFondo;
+    if (meta > prima && viaggio && viaggio.entra && viaggio.t * viaggio.dur < .46) return prima;   // prima esce chi c'era
+    luceFondo = meta > prima ? Math.min(1, prima + dt / .7) : Math.max(0, prima - dt / .38);
+    if (luceFondo !== prima) tela.style.opacity = dolce(luceFondo).toFixed(3);
+    return luceFondo;
+  }
+
   var vivo = false, ultimo = 0, visti = 0, lenti = 0;
   function giro(t) {
     if (!vivo) return;
@@ -288,16 +304,18 @@
       var meta = dove === 'aree' ? 1 : 0;
       fascio += Math.max(-dt / 1.0, Math.min(dt / 1.0, meta - fascio));
       if (passa) { passa.t += dt / DURATA * (passa.a !== vuole ? 3 : 1); if (passa.t >= 1) { ora = passa.a; passa = null; } }
+      // ai contatti il marchio affiora gia' composto: i granelli non attraversano il testo
+      if (vuole === 'cta' && ora !== 'cta' && fine) { ora = 'cta'; passa = null; luceFondo = 0; tela.style.opacity = 0; }
       if (!passa && ora !== vuole) passa = { da: ora, a: vuole, t: 0 };
     }
-    if (!(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return; }
+    if (!fondo(dove, dt) || !(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return; }
     T += dt; nato += dt;
     if (passa) disegna(passa.da, passa.a, blocca(passa.t), dt); else disegna(ora, ora, 1, dt);
     // Se la scheda grafica fatica si tolgono granelli, non fluidita'
     if (vero < .25) { visti++; if (vero > .022) lenti++; }
     if (visti >= 40) { if (lenti > 16 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
   }
-  function spegni() { vivo = false; viaggio = null; passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
+  function spegni() { vivo = false; posa(); viaggio = null; html.classList.remove('sfuma'); passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
 
   /* ---------- Uno scorrimento, una sezione ----------
      Rotella e trackpad: un gesto porta alla sezione dopo. Se una sezione e' piu' alta
@@ -306,26 +324,66 @@
   function passi() {
     var fine = html.scrollHeight - innerHeight, y = scrollY;
     return [].slice.call(D.querySelectorAll('.passo')).map(function (p, i) {
-      var r = p.getBoundingClientRect(), su = i ? Math.min(fine, Math.round(r.top + y)) : 0, h = r.height - innerHeight;
+      var r = p.getBoundingClientRect(), su = i ? Math.min(fine, Math.round(r.top + y - (viaggio && viaggio.esce === p ? spostata(p) : 0))) : 0, h = r.height - innerHeight;
       return { su: su, giu: h > 12 ? Math.min(fine, Math.round(su + h)) : su };
     }).concat([{ su: fine, giu: fine }]);
   }
-  // Il viaggio: parte piano, scorre calmo, si posa piano (curva a strappo minimo, quella dei
-  // movimenti naturali). Lo muove giro(), prima di disegnare: testo e granelli vanno insieme.
-  var viaggio = null;
+  /* Due modi di muoversi.
+     SCORRE: pochi pixel dentro una sezione alta, o il piede della pagina. Scorrimento vero.
+     SFUMA: da una sezione all'altra. Spostare una schermata intera sembrava spostare un masso, a
+     qualunque velocita'. Qui la pagina e' gia' arrivata al primo fotogramma; la sezione di prima
+     resta dov'era, si scioglie riga per riga, e quella nuova affiora dalla stessa parte. Ogni pezzo
+     fa pochi pixel, e li muove la scheda grafica (Web Animations), non questo script. */
+  var viaggio = null, RITARDO = .27;
+  var STRATI = '.eyebrow,h1,h2,.hero-foot,.stats,.hero-proof,.conv-voce,.conv-fine,.head>p,.head>.ctas,.about-text,.method,.logos,.sectors,.ris-figura,.res,.area,.related-links,.case,.press,.post,.cta-intro>p,.cta-intro>.link,.cta-segno,.form,.mod';
+  function strati(sez, verso) { var l = [].slice.call(sez.querySelectorAll(STRATI)); return verso > 0 ? l : l.reverse(); }
+  function posa() {   // fine del passaggio: via ogni stile, il testo torna nitido
+    if (!viaggio || !viaggio.entra) return;
+    viaggio.esce.style.transform = viaggio.esce.style.pointerEvents = '';
+    viaggio.moti.forEach(function (m) { m.cancel(); });
+  }
+  function sfuma(y, esce, entra, verso) {
+    var da = scrollY, moti = [], giu = strati(esce, verso), passo = Math.min(22, 150 / giu.length);
+    posa();
+    scrollTo({ top: y, behavior: 'instant' });
+    esce.style.transform = 'translate3d(0,' + (scrollY - da) + 'px,0)'; esce.style.pointerEvents = 'none';
+    giu.forEach(function (e, i) {
+      var o = { delay: i * passo, fill: 'forwards' };
+      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: 300, easing: 'cubic-bezier(.3,0,.6,1)' }, o)));
+      moti.push(e.animate({ transform: 'translate3d(0,' + -verso * (38 + i * 5) + 'px,0)' }, Object.assign({ duration: 460, easing: 'cubic-bezier(.4,0,.7,.6)' }, o)));
+    });
+    [].forEach.call(entra.children, function (e) {
+      moti.push(e.animate({ opacity: [0, 1] }, { duration: 620, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.3,0,.5,1)' }));
+      moti.push(e.animate({ transform: ['translate3d(0,' + verso * 64 + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
+    });
+    // le sezioni senza un'entrata loro arrivano comunque a strati, non in un pezzo
+    if (arrivi.indexOf(entra) < 0) strati(entra, verso).forEach(function (e, i) {
+      moti.push(e.animate({ transform: ['translate3d(0,' + verso * (10 + i * 9) + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
+    });
+    viaggio = { meta: y, t: 0, dur: 1.32, esce: esce, entra: entra, moti: moti };
+  }
+  function dentro(y) {   // quale sezione riempie lo schermo quando la pagina e' a questa altezza
+    var q = passiTutti[0].el, d = scrollY;
+    passiTutti.forEach(function (p) { var r = p.el.getBoundingClientRect(), su = r.top + d - (viaggio && viaggio.esce === p.el ? spostata(p.el) : 0); if (su <= y + V * .45) q = p.el; });
+    return q;
+  }
+  function spostata(el) { var m = /,(-?[\d.]+)px/.exec(el.style.transform); return m ? +m[1] : 0; }
   function vai(y) {
-    var da = scrollY, quanto = Math.abs(y - da);
-    if (quanto < 1) { viaggio = null; return; }
-    viaggio = { da: da, meta: y, t: 0, dur: Math.min(1.15, .55 + .6 * quanto / innerHeight) };
+    var da = viaggio ? viaggio.meta : scrollY, quanto = Math.abs(y - da);
+    if (quanto < 1) { if (viaggio && !viaggio.entra) viaggio = null; return; }
+    var esce = dentro(da), entra = dentro(y);
+    if (esce !== entra && fine && esce.animate) return sfuma(y, esce, entra, y > da ? 1 : -1);
+    posa();
+    viaggio = { da: scrollY, meta: y, t: 0, dur: Math.min(1, .6 + .5 * quanto / innerHeight) };
   }
   function muovi(dt) {
     if (!viaggio) return;
     viaggio.t += Math.min(dt, .07) / viaggio.dur;
-    var p = Math.pow(blocca(viaggio.t), .88), e = p * p * p * (p * (p * 6 - 15) + 10);
-    scrollTo({ top: viaggio.da + (viaggio.meta - viaggio.da) * e, behavior: 'instant' });
-    if (viaggio.t >= 1) { var poi = viaggio.poi; viaggio = null; if (poi) avanza(poi, 0); }
+    if (!viaggio.entra) scrollTo({ top: viaggio.da + (viaggio.meta - viaggio.da) * dolce(Math.pow(blocca(viaggio.t), .7)), behavior: 'instant' });
+    if (viaggio.t >= 1) { var poi = viaggio.poi; posa(); viaggio = null; if (poi) avanza(poi, 0); }
+    else if (viaggio.poi && viaggio.entra && !inCorsa()) avanza(viaggio.poi, 0);
   }
-  function inCorsa() { return viaggio && viaggio.t < .86; }
+  function inCorsa() { return viaggio && viaggio.t < (viaggio.entra ? .6 : .86); }
 
   // Ritorna true se il gesto e' stato preso in carico
   function avanza(verso, quanto) {
@@ -354,7 +412,7 @@
       var buco = t - ultimoT, cala = a < ultimoD, nuovo = buco > 700 || (buco > 380 && !cala) || (buco > 130 && (a > ultimoD * 1.2 + 2 || (a === ultimoD && a >= 20))) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
       ultimoT = t; ultimoD = a;
       if (inCorsa()) {   // un secondo gesto staccato dal primo si mette in fila, non si perde
-        e.preventDefault(); if (buco > 250 && a >= 40 && !cala && viaggio.t > .4) viaggio.poi = d > 0 ? 1 : -1; return;
+        e.preventDefault(); if (buco > 250 && a >= 40 && !cala && viaggio.t > .2) viaggio.poi = d > 0 ? 1 : -1; return;
       }
       if (preso && !nuovo) { e.preventDefault(); return; }   // coda d'inerzia del trackpad
       preso = avanza(d > 0 ? 1 : -1, d);
@@ -366,7 +424,15 @@
       if (!v) return;
       if (inCorsa()) { e.preventDefault(); if (!e.repeat) viaggio.poi = v; } else if (avanza(v, 0)) e.preventDefault();
     });
-    addEventListener('pointerdown', function () { viaggio = null; }, { passive: true });
+    addEventListener('pointerdown', function (e) { if (viaggio && (!viaggio.entra || e.clientX >= html.clientWidth)) { posa(); viaggio = null; } }, { passive: true });
+    // Il menu porta alla sezione nello stesso modo, senza attraversare tutta la pagina
+    D.addEventListener('click', function (e) {
+      var l = e.target.closest && e.target.closest('a[href^="#"]'); if (!l || !vivo || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var m = D.getElementById(l.getAttribute('href').slice(1)); if (!m || !m.classList.contains('passo')) return;
+      var i = passiTutti.map(function (p) { return p.el; }).indexOf(m), p = passi()[i]; if (!p) return;
+      e.preventDefault(); if (location.hash !== '#' + m.id) history.pushState(null, '', '#' + m.id);
+      vai(p.su); m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true });
+    });
   }
 
   function interazioni() {
@@ -376,6 +442,8 @@
       gesti();
     }
     addEventListener('pointerdown', function (e) { if (!e.target.closest('a,button,input,select,textarea,label,.res')) onda = { x: mx(e.clientX), y: my(e.clientY), t: 0 }; }, { passive: true });
+    // una risposta data nel modulo: un'onda attraversa il marchio accanto
+    D.addEventListener('modulo:passo', function () { var r = postoCta.getBoundingClientRect(); if (r.width) onda = { x: mx(r.left + r.width / 2), y: my(r.top + r.height / 2), t: 0 }; });
     righe.forEach(function (r, i) { ['pointerenter', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { if (ev === 'pointerenter' && e.pointerType !== 'mouse') return; if (viaggio) return; scelto = true; if (attiva !== i) mostra(i); }); }); });
   }
 
@@ -394,7 +462,7 @@
 
   function accendi() {
     clearTimeout(window.__scena); html.classList.remove('ferma'); html.classList.add('viva');
-    vivo = true; nato = 0; misura(); interazioni(); monta(); mostra(0);
+    vivo = true; nato = 0; if (fine) html.classList.add('sfuma'); misura(); interazioni(); monta(); mostra(0);
     addEventListener('resize', function () { V = innerHeight; if (html.clientWidth !== W || Math.abs((tela.clientHeight || V) - H) > 2 || fine) misura(); }, { passive: true });
     var testi = righe.map(function (r) { return r.querySelector('.fig').getAttribute('aria-label').replace(/\s/g, ''); });
     function scrivi() { var f = testi.map(cifra); if (f.every(Boolean)) figure = f; else spegni(); }

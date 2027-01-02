@@ -66,7 +66,9 @@ Il payoff che lo dice in tre parole è **Allineati per crescere**.
   È un debito reale, non una scelta: ogni modifica trasversale va fatta due
   volte.
 - Modulo contatti servito da Web3Forms, inviato in sottofondo senza uscire dal
-  sito, con l'invio classico come riserva. Recapito via email.
+  sito, con l'invio classico come riserva. Recapito via email. `modulo.js` lo
+  mostra in tre domande, una alla volta, mentre si traccia il marchio; senza
+  JavaScript resta il modulo normale. Si collega con `_build_moduli.py`.
 - Misurazione: Google Analytics 4 e pixel di ChatGPT Ads, entrambi subordinati
   al consenso: senza un sì gli script non si scaricano nemmeno. La scelta vale
   12 mesi e si cambia da "Preferenze cookie" nel piede. Il blocco in testa alle
