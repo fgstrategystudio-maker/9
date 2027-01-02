@@ -317,10 +317,11 @@
     }
     if (!fondo(dove, dt) || !(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return !!(viaggio && !viaggio.entra) || (fine && (!!dove || luceFondo > 0)); }
     T += dt; nato += dt;
-    if (passa) disegna(passa.da, passa.a, blocca(passa.t), dt); else disegna(ora, ora, 1, dt);
-    // Se la scheda grafica fatica si tolgono granelli, non fluidita'
+    // Se la scheda grafica fatica si tolgono granelli, non fluidita'.
+    // Prima di disegnare: cambiare misura svuota la tela, e dopo resterebbe nera per un fotogramma
     if (vero < .25) { visti++; if (vero > .022) lenti++; }
     if (visti >= 40) { if (lenti > 16 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
+    if (passa) disegna(passa.da, passa.a, blocca(passa.t), dt); else disegna(ora, ora, 1, dt);
     return true;
   }
   function spegni() { vivo = false; posa(); viaggio = null; html.classList.remove('sfuma'); passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
