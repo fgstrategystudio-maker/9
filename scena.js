@@ -353,7 +353,11 @@
   }
   function sfuma(y, esce, entra, verso) {
     var da = scrollY, moti = [], giu = strati(esce, verso), passo = Math.min(16, 100 / giu.length);
+    // verso il modulo lo schermo e' pieno di testo da tutt'e due le parti: chi esce fa prima, cosi' non si leggono uno sull'altro
+    var pieno = entra === cta, attesa = pieno ? 130 : RITARDO * 1000; if (pieno) passo = Math.min(6, 50 / giu.length);
     posa();
+    // da fuori schermo puo' restarle addosso un'opacita' zero (cambio): a dissolvenza finita sparirebbe
+    passiTutti.forEach(function (p) { if (p.el === entra) { p.mosso = false; p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); } });
     // un'entrata gia' finita ma ancora attaccata al pezzo lo terrebbe fuori dalla scheda grafica
     giu.concat(strati(entra, verso)).forEach(function (e) { e.getAnimations().forEach(function (a) { if (a.playState === 'finished') a.cancel(); }); });
     if (arrivi.indexOf(esce) >= 0) giu.forEach(function (e) { e.style.animation = 'none'; });   // posa() lo rimette, a sezione ormai fuori
@@ -361,16 +365,16 @@
     esce.style.transform = 'translate3d(0,' + (scrollY - da) + 'px,0)'; esce.style.pointerEvents = 'none';
     giu.forEach(function (e, i) {
       var o = { delay: i * passo, fill: 'forwards' };
-      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: 320, easing: 'cubic-bezier(.2,.2,.6,1)' }, o)));
+      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: pieno ? 240 : 320, easing: 'cubic-bezier(.2,.2,.6,1)' }, o)));
       moti.push(e.animate({ transform: 'translate3d(0,' + -verso * (44 + i * 5) + 'px,0)' }, Object.assign({ duration: 480, easing: 'cubic-bezier(.3,.25,.7,.75)' }, o)));
     });
     [].forEach.call(entra.children, function (e) {
-      moti.push(e.animate({ opacity: [0, 1] }, { duration: 640, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.35,0,.5,1)' }));
-      moti.push(e.animate({ transform: ['translate3d(0,' + verso * 64 + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
+      moti.push(e.animate({ opacity: [0, 1] }, { duration: 640, delay: attesa, fill: 'backwards', easing: 'cubic-bezier(.35,0,.5,1)' }));
+      moti.push(e.animate({ transform: ['translate3d(0,' + verso * 64 + 'px,0)', 'none'] }, { duration: 1050, delay: attesa, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
     });
     // le sezioni senza un'entrata loro arrivano comunque a strati, non in un pezzo
     if (arrivi.indexOf(entra) < 0) strati(entra, verso).forEach(function (e, i) {
-      moti.push(e.animate({ transform: ['translate3d(0,' + verso * (10 + i * 9) + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
+      moti.push(e.animate({ transform: ['translate3d(0,' + verso * (10 + i * 9) + 'px,0)', 'none'] }, { duration: 1050, delay: attesa, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
     });
     viaggio = { meta: y, t0: performance.now(), dur: 1.3, esce: esce, entra: entra, moti: moti };
     if (entra === cta) alModulo = viaggio.t0;
