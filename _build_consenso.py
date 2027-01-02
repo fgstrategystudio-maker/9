@@ -30,6 +30,7 @@ INFO = {'it': ('/privacy', 'Privacy policy'), 'en': ('/en/privacy', 'Privacy pol
         'es': ('/es/privacy', 'Política de privacidad'), 'pt': ('/pt/privacy', 'Política de privacidade')}
 NOTA = ('<p data-nota-privacy style="font-size:13px;line-height:1.5;color:var(--muted);width:100%;margin:-20px 0 0;">Uso la tua email solo per mandarti la newsletter. '
         'Puoi cancellarti quando vuoi. <a href="/privacy" target="_blank" rel="noopener" style="color:inherit;">Privacy policy</a></p>')
+PIVA = {'it': 'P. IVA 18099931000', 'en': 'VAT IT18099931000', 'es': 'NIF-IVA IT18099931000', 'pt': 'IVA IT18099931000'}
 FUORI = {'escludimi.html', 'firma.html', 'google643280b504548f64.html', 'includimi.html', 'notrack.html'}
 
 
@@ -86,6 +87,11 @@ def main():
             s = s.replace('href="/privacy"', 'href="/es/privacy"').replace('href="/cookie-policy"', 'href="/es/cookie-policy"')
         s, k = re.subn(r'(<nav[^>]*aria-label="Footer">.*?<a href="%s/cookie-policy">[^<]*</a>)' % pre,
                        lambda m: m.group(1) + '<a href="%s/cookie-policy#scelte" data-cookie-prefs>%s</a>' % (pre, PREF[lang]), s, count=1, flags=re.S)
+        assert k == 1, pag
+
+        s = re.sub(r'<span data-piva[^>]*>[^<]*</span>', '', s)
+        s, k = re.subn(r'(<footer.*?<span class="payoff">[^<]*</span>)',
+                       lambda m: m.group(1) + '<span data-piva style="display:block;margin-top:7px;font-size:12.5px;">%s</span>' % PIVA[lang], s, count=1, flags=re.S)
         assert k == 1, pag
 
         # moduli

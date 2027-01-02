@@ -20,7 +20,7 @@
   var DETT = 'fg_consent_pref';
   // true: Accetta e Rifiuta identici, come chiedono le linee guida del Garante.
   // false: Accetta in risalto.
-  var PARI = false;
+  var PARI = true;
   var NIENTE = { a: false, m: false };
 
   var lang = (document.documentElement.getAttribute('lang') || 'it').slice(0, 2);
