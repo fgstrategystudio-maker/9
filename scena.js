@@ -156,7 +156,6 @@
   var scene = [['hero', hero], ['aree', conv], ['cifre', ris.closest('section')], ['cta', cta]];
   function sezione() {
     var c = V / 2, q = null;
-    if (viaggio && viaggio.entra) { scene.forEach(function (s) { if (s[1] === viaggio.entra) q = s[0]; }); return q; }
     scene.forEach(function (s) { var r = s[1].getBoundingClientRect(); if (r.top <= c && r.bottom > c) q = s[0]; });
     return q;
   }
@@ -182,7 +181,6 @@
     arrivi.forEach(function (s) {
       var r = s.getBoundingClientRect(), c = s.classList;
       if (r.bottom <= 0 || r.top >= V) c.remove('arrivata');
-      else if (viaggio && viaggio.entra === s && eta() * viaggio.dur < RITARDO) return;
       else if (!c.contains('arrivata') && r.top < V * .62 && r.bottom > V * .4) { c.add('arrivata'); if (s === clienti) conta(); }
     });
   }
@@ -223,15 +221,15 @@
     });
   }
 
-  /* ---------- Il cambio col dito o con la barra: chi esce sfuma, chi entra affiora ----------
+  /* ---------- Il cambio di sezione: chi esce sfuma, chi entra affiora ----------
      Dipende solo da dove si trova la sezione. Da ferma non resta nessuno stile addosso: il testo
-     torna nitido. Sul telefono, dove il browser lo sa fare, ci pensa scena.css (animation-timeline),
-     che lavora insieme allo scorrimento e non un fotogramma dopo. */
-  var dalCss = !fine && window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
+     torna nitido. Dove il browser lo sa fare ci pensa scena.css (animation-timeline), che lavora
+     insieme allo scorrimento e non un fotogramma dopo. */
+  var dalCss = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
   var passiTutti = [].slice.call(D.querySelectorAll('.passo')).map(function (p) { return { el: p, figli: [].slice.call(p.children), ultimo: p === cta, mosso: false }; });
   function dolce(x) { x = blocca(x); return x * x * (3 - 2 * x); }
   function cambio() {
-    if (dalCss || (viaggio && viaggio.entra)) return;
+    if (dalCss) return;
     var libero = V * .02, modulo = cta.contains(D.activeElement);
     passiTutti.forEach(function (p) {
       var r = p.el.getBoundingClientRect(), esce = 0, entra = 0;
@@ -281,19 +279,20 @@
     gl.drawArrays(gl.POINTS, 0, N);
   }
 
-  // Dove c'e' da leggere il fondo si spegne piano, invece di essere tagliato dal bordo di una sezione
+  // Il fondo si accende e si spegne con la pagina: conta quanto schermo occupano le sezioni che lo usano
   var luceFondo = 1;
-  function fondo(dove, dt) {
+  function fondo() {
     if (!fine) return 1;
-    var meta = !dove || (dove === 'cta' && W < 981) ? 0 : 1, prima = luceFondo;
-    if (meta > prima && viaggio && viaggio.entra && eta() * viaggio.dur < .36) return prima;   // prima esce chi c'era
-    luceFondo = meta > prima ? Math.min(1, prima + dt / .7) : Math.max(0, prima - dt / .38);
-    if (luceFondo !== prima) tela.style.opacity = dolce(luceFondo).toFixed(3);
-    return luceFondo;
+    var parte = 0, prima = luceFondo, entra = null;
+    scene.forEach(function (s) { if (s[0] === 'cta' && W < 981) return; var r = s[1].getBoundingClientRect(), q = Math.min(V, r.bottom) - Math.max(0, r.top); if (q > 0) { parte += q; entra = s[0]; } });
+    luceFondo = parte <= 1 ? 0 : dolce((parte / V - .25) / .6);
+    // riaccendendosi trova la figura gia' al suo posto: i granelli non attraversano il testo della sezione prima
+    if (!prima && parte > 1) { passa = null; ora = entra === 'hero' ? null : entra === 'cifre' ? attiva : entra; if (entra === 'aree') fascio = 1; }
+    if (luceFondo !== prima) tela.style.opacity = luceFondo.toFixed(3);
+    return parte > 1;
   }
 
-  /* Dove c'e' solo testo non c'e' niente da disegnare: il giro si ferma, e il passaggio lo porta
-     avanti la scheda grafica da sola. Lo risvegliano lo scorrimento, un gesto, o i tempi di sfuma(). */
+  /* Dove c'e' solo testo non c'e' niente da disegnare: il giro si ferma. Lo risvegliano lo scorrimento o un gesto. */
   var vivo = false, sveglio = false, ultimo = 0, visti = 0, lenti = 0;
   function sveglia() { if (!vivo || sveglio) return; sveglio = true; visti = lenti = 0; ultimo = performance.now(); requestAnimationFrame(giro); }
   function giro(t) {
@@ -303,7 +302,8 @@
   }
   function quadro(t) {   // true se serve anche il prossimo fotogramma
     var vero = Math.max(0, t - ultimo) / 1000, dt = Math.min(.05, vero); ultimo = t;
-    muovi(vero); arrivate(); cambio();
+    muovi(vero, performance.now()); arrivate(); cambio();
+    var acceso = fondo();
     var dove = sezione();
     cifre(dt, dove === 'cifre');
     if (dove) {
@@ -311,155 +311,140 @@
       var meta = dove === 'aree' ? 1 : 0;
       fascio += Math.max(-dt / 1.0, Math.min(dt / 1.0, meta - fascio));
       if (passa) { passa.t += dt / DURATA * (passa.a !== vuole ? 3 : 1); if (passa.t >= 1) { ora = passa.a; passa = null; } }
-      // ai contatti il marchio affiora gia' composto: i granelli non attraversano il testo
-      if (vuole === 'cta' && ora !== 'cta' && fine) { ora = 'cta'; passa = null; luceFondo = 0; tela.style.opacity = 0; }
       if (!passa && ora !== vuole) passa = { da: ora, a: vuole, t: 0 };
     }
-    if (!fondo(dove, dt) || !(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return !!(viaggio && !viaggio.entra) || (fine && (!!dove || luceFondo > 0)); }
+    if (!acceso || !(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return !!moto; }
     T += dt; nato += dt;
     if (passa) disegna(passa.da, passa.a, blocca(passa.t), dt); else disegna(ora, ora, 1, dt);
     // Se la scheda grafica fatica si tolgono granelli, non fluidita'
     if (vero < .25) { visti++; if (vero > .022) lenti++; }
-    if (visti >= 40) { if (lenti > 16 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
+    if (visti >= 24) { if (lenti > 7 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
     return true;
   }
-  function spegni() { vivo = false; posa(); viaggio = null; html.classList.remove('sfuma'); passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
+  function spegni() { vivo = false; moto = null; html.classList.remove('sfuma'); passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
 
-  /* ---------- Uno scorrimento, una sezione ----------
-     Rotella e trackpad: un gesto porta alla sezione dopo. Se una sezione e' piu' alta
-     dello schermo prima la si scorre tutta, normalmente. Col dito ci pensa il CSS
-     (scroll-snap). Barra laterale, Tab, ancore e zoom restano quelli del browser. */
-  function passi() {
-    var fine = html.scrollHeight - innerHeight, y = scrollY;
-    return [].slice.call(D.querySelectorAll('.passo')).map(function (p, i) {
-      var r = p.getBoundingClientRect(), su = i ? Math.min(fine, Math.round(r.top + y - (viaggio && viaggio.esce === p ? spostata(p) : 0))) : 0, h = r.height - innerHeight;
-      return { su: su, giu: h > 12 ? Math.min(fine, Math.round(su + h)) : su };
-    }).concat([{ su: fine, giu: fine }]);
+  /* ---------- Lo scorrimento col mouse ----------
+     La pagina scorre davvero e segue la mano: ogni scatto di rotella sposta la meta un po' piu' in la',
+     e una molla ci porta la pagina senza mai fermarsi o ripartire di colpo. Quando la mano smette,
+     la meta scivola piano sull'inizio della sezione verso cui si stava andando.
+     (Prima un gesto faceva partire un passaggio gia' deciso, e poi un salto con dissolvenza: si
+     sentivano i blocchi, e saltando il browser mostrava un istante di pagina bianca.)
+     Col dito ci pensa il telefono, con scena.css. */
+  var moto = null, MOLLA = 6, ATTESA = .09, ACCOMPAGNA = .6;
+  function soste() {   // dove ci si puo' fermare: inizio e fine di ogni sezione, e il piede
+    var y = scrollY, fondoPagina = html.scrollHeight - innerHeight;
+    return passiTutti.map(function (p, i) {
+      var r = p.el.getBoundingClientRect(), su = i ? Math.min(fondoPagina, r.top + y) : 0, h = r.height - innerHeight;
+      return { su: su, giu: h > 12 ? Math.min(fondoPagina, su + h) : su };
+    }).concat([{ su: fondoPagina, giu: fondoPagina }]);
   }
-  /* Due modi di muoversi.
-     SCORRE: pochi pixel dentro una sezione alta, o il piede della pagina. Scorrimento vero.
-     SFUMA: da una sezione all'altra. Spostare una schermata intera sembrava spostare un masso, a
-     qualunque velocita'. Qui la pagina e' gia' arrivata al primo fotogramma; la sezione di prima
-     resta dov'era, si scioglie riga per riga, e quella nuova affiora dalla stessa parte. Ogni pezzo
-     fa pochi pixel, e li muove la scheda grafica (Web Animations), non questo script. */
-  var viaggio = null, RITARDO = .17;
-  var STRATI = '.eyebrow,h1,h2,.hero-foot,.stats,.hero-proof,.conv-voce,.conv-fine,.head>p,.head>.ctas,.about-text,.method,.logos,.sectors,.ris-figura,.res,.area,.related-links,.case,.press,.post,.cta-intro>p,.cta-intro>.link,.cta-segno,.form,.mod';
-  function strati(sez, verso) { var l = [].slice.call(sez.querySelectorAll(STRATI)); return verso > 0 ? l : l.reverse(); }
-  function posa() {   // fine del passaggio: via ogni stile, il testo torna nitido
-    if (!viaggio || !viaggio.entra) return;
-    viaggio.esce.style.transform = viaggio.esce.style.pointerEvents = '';
-    viaggio.moti.forEach(function (m) { m.cancel(); });
-    if (arrivi.indexOf(viaggio.esce) >= 0) { if (!inVista(viaggio.esce)) viaggio.esce.classList.remove('arrivata'); strati(viaggio.esce, 1).forEach(function (e) { e.style.animation = ''; }); }
+  function parti() {
+    if (moto) return;
+    var s = soste();
+    moto = { x: scrollY, v: 0, meta: scrollY, casa: scrollY, messo: scrollY, soste: s, guida: null, ultimo: 0, verso: 0 };
+    sveglia();
   }
-  function sfuma(y, esce, entra, verso) {
-    var da = scrollY, moti = [], giu = strati(esce, verso), passo = Math.min(16, 100 / giu.length);
-    posa();
-    // un'entrata gia' finita ma ancora attaccata al pezzo lo terrebbe fuori dalla scheda grafica
-    giu.concat(strati(entra, verso)).forEach(function (e) { e.getAnimations().forEach(function (a) { if (a.playState === 'finished') a.cancel(); }); });
-    if (arrivi.indexOf(esce) >= 0) giu.forEach(function (e) { e.style.animation = 'none'; });   // posa() lo rimette, a sezione ormai fuori
-    scrollTo({ top: y, behavior: 'instant' });
-    esce.style.transform = 'translate3d(0,' + (scrollY - da) + 'px,0)'; esce.style.pointerEvents = 'none';
-    giu.forEach(function (e, i) {
-      var o = { delay: i * passo, fill: 'forwards' };
-      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: 320, easing: 'cubic-bezier(.2,.2,.6,1)' }, o)));
-      moti.push(e.animate({ transform: 'translate3d(0,' + -verso * (44 + i * 5) + 'px,0)' }, Object.assign({ duration: 480, easing: 'cubic-bezier(.3,.25,.7,.75)' }, o)));
-    });
-    [].forEach.call(entra.children, function (e) {
-      moti.push(e.animate({ opacity: [0, 1] }, { duration: 640, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.35,0,.5,1)' }));
-      moti.push(e.animate({ transform: ['translate3d(0,' + verso * 64 + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
-    });
-    // le sezioni senza un'entrata loro arrivano comunque a strati, non in un pezzo
-    if (arrivi.indexOf(entra) < 0) strati(entra, verso).forEach(function (e, i) {
-      moti.push(e.animate({ transform: ['translate3d(0,' + verso * (10 + i * 9) + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
-    });
-    viaggio = { meta: y, t0: performance.now(), dur: 1.3, esce: esce, entra: entra, moti: moti };
-    if (entra === cta) alModulo = viaggio.t0;
-    // il movimento va da solo sulla scheda grafica: qui ci si sveglia solo quando c'e' da decidere
-    [RITARDO, viaggio.dur * .6, viaggio.dur].forEach(function (q) { setTimeout(sveglia, q * 1000 + 8); });
+  function metaOra(t) { var g = moto.guida; return g ? g.da + (g.a - g.da) * dolce((t - g.t0) / 1000 / g.dur) : moto.meta; }
+  function accompagna(a, dur, t) {
+    // una meta gia' oltre l'arrivo si accorcia e basta: la pagina non torna mai indietro
+    var da = metaOra(t); if ((a - moto.x) * (da - a) > 0) da = a;
+    moto.guida = { da: da, a: a, t0: t, dur: dur }; moto.meta = a;
   }
-  function dentro(y) {   // quale sezione riempie lo schermo quando la pagina e' a questa altezza
-    var q = passiTutti[0].el, d = scrollY;
-    passiTutti.forEach(function (p) { var r = p.el.getBoundingClientRect(), su = r.top + d - (viaggio && viaggio.esce === p.el ? spostata(p.el) : 0); if (su <= y + V * .45) q = p.el; });
-    return q;
-  }
-  function spostata(el) { var m = /,(-?[\d.]+)px/.exec(el.style.transform); return m ? +m[1] : 0; }
-  function vai(y) {
-    var da = viaggio ? viaggio.meta : scrollY, quanto = Math.abs(y - da);
-    if (quanto < 1) { if (viaggio && !viaggio.entra) viaggio = null; return; }
-    var esce = dentro(da), entra = dentro(y);
-    if (esce !== entra && fine && esce.animate) return sfuma(y, esce, entra, y > da ? 1 : -1);
-    posa();
-    viaggio = { da: scrollY, meta: y, t: 0, dur: Math.min(1, .6 + .5 * quanto / innerHeight) }; sveglia();
-  }
-  function eta() { return viaggio.entra ? (performance.now() - viaggio.t0) / 1000 / viaggio.dur : viaggio.t; }   // 0..1
-  function muovi(dt) {
-    if (!viaggio) return;
-    if (viaggio.entra) viaggio.t = eta(); else viaggio.t += Math.min(dt, .07) / viaggio.dur;
-    if (!viaggio.entra) scrollTo({ top: viaggio.da + (viaggio.meta - viaggio.da) * dolce(Math.pow(blocca(viaggio.t), .7)), behavior: 'instant' });
-    if (viaggio.t >= 1) { var poi = viaggio.poi; posa(); viaggio = null; if (poi) avanza(poi, 0); }
-    else if (viaggio.poi && viaggio.entra && !inCorsa()) avanza(viaggio.poi, 0);
-  }
-  function inCorsa() { return viaggio && eta() < (viaggio.entra ? .6 : .86); }
-
-  /* Il modulo e' l'arrivo: una rotella che gira ancora non deve scavalcarlo e finire al piede.
-     Al piede si va solo con un gesto nuovo, a modulo fermo e dopo una pausa vera. */
-  var alModulo = -1e4;
-  function fermaQui(pausa) {
-    if (viaggio && viaggio.entra === cta) return true;
-    var p = passi()[passiTutti.length - 1]; if ((viaggio ? viaggio.meta : scrollY) < p.giu - 4 || scrollY > p.giu + 4) return false;
-    return pausa < 450 || performance.now() - alModulo < 2000;
-  }
-
-  // Ritorna true se il gesto e' stato preso in carico
-  function avanza(verso, quanto) {
-    var y = viaggio ? viaggio.meta : scrollY, ps = passi(), i;
-    for (i = 0; i < ps.length; i++) {
-      var p = ps[i];
-      if (p.giu > p.su && (verso > 0 ? y >= p.su - 2 && y < p.giu - 2 : y > p.su + 2 && y <= p.giu + 2)) {
-        if (!quanto || (verso > 0 ? y + quanto <= p.giu : y + quanto >= p.su)) return false;  // c'e' ancora da leggere qui
-        vai(verso > 0 ? p.giu : p.su); return true;
-      }
+  function scegli() {   // la sosta giusta per dove la mano ha lasciato la meta
+    var s = moto.soste, m = moto.meta, verso = moto.verso, i, sopra, sotto;
+    for (i = 0; i < s.length; i++) {
+      if (m >= s[i].su - 1 && m <= s[i].giu + 1) return m;          // dentro una sezione alta: si resta dove si e'
+      if (m < s[i].su) break;
     }
-    if (verso > 0) { for (i = 0; i < ps.length; i++) if (ps[i].su > y + 4) { vai(ps[i].su); return true; } }
-    else for (i = ps.length - 1; i >= 0; i--) if (ps[i].giu < y - 4) { vai(ps[i].giu); return true; }
-    return true;
+    if (i === 0) return 0; if (i === s.length) return s[i - 1].giu;
+    sopra = s[i - 1].giu; sotto = s[i].su;
+    var q = (m - sopra) / (sotto - sopra), vicino = verso > 0 ? Math.abs(moto.casa - sopra) < 3 : Math.abs(moto.casa - sotto) < 3;
+    var a = verso > 0 ? (q > (vicino ? .03 : .5) ? sotto : sopra) : (q < (vicino ? .97 : .5) ? sopra : sotto);
+    if ((moto.x - a) * verso > innerHeight * .03) a = verso > 0 ? sotto : sopra;
+    return a;
+  }
+  function muovi(dt, t) {
+    if (!moto) return;
+    if (Math.abs(scrollY - moto.messo) > 3) { moto = null; return; }   // la barra, il fuoco, "trova nella pagina": comanda il browser
+    if (!moto.guida && t - moto.ultimo > ATTESA * 1000) accompagna(scegli(), ACCOMPAGNA, t);
+    var n = Math.max(1, Math.ceil(dt * 240)), h = Math.min(dt, .1) / n, m = metaOra(t);
+    for (var i = 0; i < n; i++) { moto.v += (MOLLA * MOLLA * (m - moto.x) - 2 * MOLLA * moto.v) * h; moto.x += moto.v * h; }
+    if (moto.guida && (moto.x - moto.guida.a) * moto.verso > 0 && Math.abs(moto.x - moto.guida.a) < 3) { moto.x = moto.guida.a; moto.v = 0; }
+    var g = moto.guida, fine_ = g && t - g.t0 > g.dur * 1000 && Math.abs(g.a - moto.x) < .4 && Math.abs(moto.v) < 6;
+    scrollTo({ top: fine_ ? g.a : moto.x, behavior: 'instant' });
+    if (fine_) { if (Math.abs(g.a - modulo().giu) < 3) fermoAlModulo = t; moto = null; } else moto.messo = scrollY;
+  }
+
+  /* Il modulo e' l'arrivo: una rotella che gira ancora non lo scavalca. Al piede si va solo con un
+     gesto nuovo, a modulo fermo e dopo una pausa vera. */
+  var fermoAlModulo = -1e4;
+  function modulo() { return (moto ? moto.soste : soste())[passiTutti.length - 1]; }
+
+  function verso(v, y) {   // la sosta dopo, o quella prima; null = c'e' ancora da leggere in una sezione alta
+    var s = moto ? moto.soste : soste(), i; if (y === undefined) y = moto ? moto.meta : scrollY;
+    if (v > 0) { for (i = 0; i < s.length; i++) { if (s[i].su > y + 4) return s[i].su; if (s[i].giu > y + 4) return null; } }
+    else for (i = s.length - 1; i >= 0; i--) { if (s[i].giu < y - 4) return s[i].giu; if (s[i].su < y - 4) return null; }
+    return y;
   }
   function gesti() {
-    var ultimoT = 0, ultimoD = 0, preso = false;
+    var ultimoT = 0, ultimoD = 0, strisciata = null;
     function occupato() { return D.querySelector('.nav.open, .has-mega.open'); }
     addEventListener('wheel', function (e) {
       if (!vivo || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || occupato()) return;
       if (e.target.closest && e.target.closest('textarea,select,.mega')) return;
-      var d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), a = Math.abs(d), t = e.timeStamp;
+      var d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), a = Math.abs(d), t = performance.now();
       if (!a) return;
-      // nuovo gesto: una pausa vera, una spinta piu' forte, o gli scatti tutti uguali di una rotella.
-      // Un trackpad che cala dopo un intoppo e' ancora la coda di prima.
-      var buco = t - ultimoT, cala = a < ultimoD, nuovo = buco > 700 || (buco > 380 && !cala) || (buco > 130 && (a > ultimoD * 1.2 + 2 || (a === ultimoD && a >= 20))) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
-      ultimoT = t; ultimoD = a;
-      if (d > 0 && fermaQui(buco)) { e.preventDefault(); preso = true; return; }
-      if (inCorsa()) {   // un secondo gesto staccato dal primo si mette in fila, non si perde
-        e.preventDefault(); if (buco > 250 && a >= 40 && !cala && viaggio.t > .2) viaggio.poi = d > 0 ? 1 : -1; return;
+      e.preventDefault();
+      var buco = e.timeStamp - ultimoT, prima = ultimoD; ultimoT = e.timeStamp; ultimoD = a;   // l'ora della mano, non quella in cui il computer ci arriva
+      // una rotella a scatti: ogni scatto vale un quarto di schermo, qualunque sia lo zoom del browser
+      var w = Math.abs(e.wheelDeltaY || 0), scatti = e.deltaMode === 1 ? a / 99 : strisciata && buco <= 400 ? 0 : w >= 120 && w % 120 === 0 && Math.abs(w - 3 * a) > 2 ? w / 120 : a >= 50 && (buco > 150 || a === prima) ? 1 : 0;   // a meta' strisciata un 120 tondo e' un caso
+      var v = d > 0 ? 1 : -1, g = moto && moto.guida, limite = modulo().giu;
+      if (!moto && v > 0 && Math.abs(scrollY - limite) < 4 && (buco < 450 || t - fermoAlModulo < 350)) return;
+      if (moto && v > 0 && (g ? Math.abs(g.a - limite) < 4 : moto.meta > limite - 4) && moto.meta < limite + 4 && moto.verso > 0) return;
+      if (scatti) {
+        strisciata = null; parti(); g = moto.guida;
+        if (g && buco > 320 && moto.verso === v) moto.casa = moto.meta = g.a;   // gesto nuovo mentre la pagina si sta posando: riparte da li', non si perde
+        else { if (moto.verso && moto.verso !== v) moto.casa = g ? g.a : moto.x; moto.meta = metaOra(t); }
+        var nuova = Math.max(0, Math.min(moto.soste[moto.soste.length - 1].su, moto.meta + v * Math.min(scatti, 3) * innerHeight * .25));
+        if (v > 0 && moto.casa < limite - 4) nuova = Math.min(nuova, Math.max(limite, moto.meta));
+        moto.meta = nuova;
+      } else {
+        /* Un trackpad manda i suoi pixel, con l'inerzia. Una strisciata porta verso la sosta dopo, e piu'
+           ci si avvicina piu' rallenta: una forte non attraversa mezza pagina, e non c'e' nessun muro. */
+        var altra = !strisciata || strisciata.v !== v || buco > 700 || (buco > 380 && a >= prima) || (strisciata.scesa && ((buco > 130 && a > prima * 1.2 + 2) || a > prima * 1.5 + 8));   // finche' la mano accelera il gesto e' uno solo
+        if (altra) {
+          var da = g ? g.a : strisciata && moto ? strisciata.a : scrollY; if (moto && moto.verso !== v) da = moto.x;
+          parti(); var a2 = verso(v, da);
+          if (a2 === null) { strisciata = null; moto.casa = da; moto.meta = Math.max(0, da + d); }
+          else { strisciata = { v: v, da: moto.guida || moto.verso !== v ? metaOra(t) : moto.meta, a: a2, somma: 0, picco: 0, scesa: false }; moto.casa = da; }
+        } else if (!moto || g) { strisciata.scesa = strisciata.scesa || a < strisciata.picco * .5; return; }   // la coda d'inerzia: la pagina sta gia' arrivando, o e' arrivata
+        if (strisciata) { strisciata.somma += a; strisciata.picco = Math.max(strisciata.picco, a); if (a < strisciata.picco * .5) strisciata.scesa = true; var tratto = strisciata.a - strisciata.da; moto.meta = strisciata.da + tratto * (1 - Math.exp(-strisciata.somma / (.7 * Math.max(200, Math.abs(tratto))))); }
+        if (!altra && a < 10) return;   // la coda non tiene in sospeso l'arrivo
       }
-      if (preso && !nuovo) { e.preventDefault(); return; }   // coda d'inerzia del trackpad
-      preso = avanza(d > 0 ? 1 : -1, d);
-      if (preso) e.preventDefault();
+      moto.guida = null; moto.verso = v; moto.ultimo = t;
     }, { passive: false });
     addEventListener('keydown', function (e) {
       if (!vivo || e.ctrlKey || e.metaKey || e.altKey || occupato() || (e.target !== D.body && e.target.closest('a,button,input,select,textarea,summary'))) return;
       var v = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === ' ' ? -1 : 0;
       if (!v) return;
-      if (v > 0 && fermaQui(e.repeat ? 0 : 1e4)) { e.preventDefault(); return; }
-      if (inCorsa()) { e.preventDefault(); if (!e.repeat) viaggio.poi = v; } else if (avanza(v, 0)) e.preventDefault();
+      if (moto && (e.repeat || (v > 0 && Math.abs(moto.meta - modulo().giu) < 4 && moto.casa < moto.meta - 4))) { e.preventDefault(); return; }
+      var a = verso(v); if (a === null) return;   // sezione piu' alta dello schermo: la scorre il browser
+      e.preventDefault(); va(a, .55);
     });
-    addEventListener('pointerdown', function (e) { if (viaggio && (!viaggio.entra || e.clientX >= html.clientWidth)) { posa(); viaggio = null; } }, { passive: true });
-    // Il menu porta alla sezione nello stesso modo, senza attraversare tutta la pagina
+    addEventListener('pointerdown', function (e) { if (e.clientX >= html.clientWidth) moto = null; }, { passive: true });
+    // Il menu porta alla sezione con lo stesso movimento
     D.addEventListener('click', function (e) {
       var l = e.target.closest && e.target.closest('a[href^="#"]'); if (!l || !vivo || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
       var m = D.getElementById(l.getAttribute('href').slice(1)); if (!m || !m.classList.contains('passo')) return;
-      var i = passiTutti.map(function (p) { return p.el; }).indexOf(m), p = passi()[i]; if (!p) return;
+      var i = passiTutti.map(function (p) { return p.el; }).indexOf(m);
       e.preventDefault(); if (location.hash !== '#' + m.id) history.pushState(null, '', '#' + m.id);
-      vai(p.su); m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true });
+      var a = soste()[i].su; va(a, Math.min(1.5, .5 + .17 * Math.abs(a - scrollY) / innerHeight));
+      m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true });
     });
+  }
+  function va(a, dur) {
+    var t = performance.now(); parti();
+    moto.verso = a > moto.x ? 1 : -1; moto.ultimo = t; if (!moto.v) moto.casa = moto.x; accompagna(a, dur, t);
   }
 
   function interazioni() {
@@ -471,7 +456,7 @@
     addEventListener('pointerdown', function (e) { if (!e.target.closest('a,button,input,select,textarea,label,.res')) onda = { x: mx(e.clientX), y: my(e.clientY), t: 0 }; }, { passive: true });
     // una risposta data nel modulo: un'onda attraversa il marchio accanto
     D.addEventListener('modulo:passo', function () { var r = postoCta.getBoundingClientRect(); if (r.width) onda = { x: mx(r.left + r.width / 2), y: my(r.top + r.height / 2), t: 0 }; });
-    righe.forEach(function (r, i) { ['pointerenter', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { if (ev === 'pointerenter' && e.pointerType !== 'mouse') return; if (viaggio) return; scelto = true; if (attiva !== i) mostra(i); }); }); });
+    righe.forEach(function (r, i) { ['pointerenter', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { if (ev === 'pointerenter' && e.pointerType !== 'mouse') return; if (moto) return; scelto = true; if (attiva !== i) mostra(i); }); }); });
   }
 
   // Le immagini si scaricano e si decodificano a pagina ferma, non mentre ci si arriva sopra
@@ -490,7 +475,11 @@
   function accendi() {
     clearTimeout(window.__scena); html.classList.remove('ferma'); html.classList.add('viva');
     vivo = true; nato = 0; if (fine) html.classList.add('sfuma'); misura(); interazioni(); monta(); mostra(0);
-    addEventListener('resize', function () { V = innerHeight; if (html.clientWidth !== W || Math.abs((tela.clientHeight || V) - H) > 2 || fine) misura(); }, { passive: true });
+    addEventListener('resize', function () {
+      var k = -1; if (moto) { var arrivo = moto.guida ? moto.guida.a : scegli(); k = 0; moto.soste.forEach(function (q, i) { if (Math.abs(q.su - arrivo) < Math.abs(moto.soste[k].su - arrivo)) k = i; }); }
+      V = innerHeight; if (html.clientWidth !== W || Math.abs((tela.clientHeight || V) - H) > 2 || fine) misura();
+      if (k >= 0) { moto = null; va(soste()[k].su, .5); }   // in corsa: si arriva comunque alla sezione giusta
+    }, { passive: true });
     var testi = righe.map(function (r) { return r.querySelector('.fig').getAttribute('aria-label').replace(/\s/g, ''); });
     function scrivi() { var f = testi.map(cifra); if (f.every(Boolean)) figure = f; else spegni(); }
     scrivi();

@@ -70,7 +70,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
 .viva .in.reveal { animation: arriva .7s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(var(--d, 0ms) * .5); }
 @keyframes arriva { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .viva .conv:not(.arrivata) :is(.conv-voce, .conv-payoff) { opacity: 0; }
-.viva.sfuma :is(#risultati, #contatti, #contact, #contacto) .reveal { animation: none; }   /* qui l'entrata la fa gia' il passaggio (scena.js) */
+.viva.sfuma :is(#risultati, #contatti, #contact, #contacto) .reveal { animation: none; }   /* qui basta l'entrata legata allo scorrimento */
 .viva .cta-intro .link { display: inline-block; }
 .viva .conv.arrivata .conv-voce { animation: nome .7s cubic-bezier(.16, 1, .3, 1) calc(var(--v) * 80ms) backwards; }
 .viva .conv.arrivata .conv-payoff { animation: fuoco .8s cubic-bezier(.16, 1, .3, 1) .75s backwards; }
@@ -205,7 +205,7 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .viva .cta-segno { display: block; height: clamp(120px, 27vh, 280px); width: 280px; margin-top: 22px; }
 }
 
-/* Col mouse le sezioni si sciolgono una nell'altra (scena.js, "sfuma"): nessun fondo pieno che passa davanti */
+/* Col mouse le sezioni si sciolgono una nell'altra mentre la pagina scorre: nessun fondo pieno che passa davanti */
 .sfuma.viva main > .block, .sfuma.viva main > .block.alt, .sfuma.viva .cta.passo { background: none; }
 .sfuma.viva main > .block::before { display: none !important; }
 /* il riparo dei testi nei Risultati sta sul contenuto, cosi' affiora con lui e non copre di colpo la sezione prima */
@@ -215,6 +215,21 @@ main > .block, main > .block.alt, footer.foot { background: rgba(247, 246, 242, 
   .sfuma.viva #risultati > .wrap::before { content: ""; position: absolute; z-index: -1; top: -50vh; bottom: -50vh; left: calc(50% + 28px); width: 60vw; background: linear-gradient(90deg, rgba(247, 246, 242, 0), rgba(247, 246, 242, .998) 22px); }
 }
 .viva .passo:focus { outline: none; }
+
+/* Col mouse: il contenuto affiora e sfuma insieme allo scorrimento, e le parti di una sezione arrivano
+   con passi diversi, cosi' non si sposta un pezzo unico */
+@supports (animation-timeline: view()) {
+  .sfuma.viva .passo { view-timeline: --sezione block; }
+  .sfuma.viva .passo > .wrap { animation: luce-entra linear backwards, luce-esce linear forwards; animation-timeline: --sezione; animation-range: entry 12% entry 72%, exit 22% exit 88%; }
+  .sfuma.viva .cta.passo > .wrap { animation: luce-entra linear backwards; animation-timeline: --sezione; animation-range: entry 12% entry 72%; }
+  .sfuma.viva.viva .passo > .wrap > * { --passo: 34px; animation: in-ritardo ease-out backwards; animation-timeline: --sezione; animation-range: entry 0% entry 100%; }
+  .sfuma.viva .cta.passo:is(#contatti, #contact, #contacto) > .wrap > * { animation: in-ritardo ease-out backwards; animation-timeline: --sezione; animation-range: entry 0% entry 100%; }
+  .sfuma.viva.viva .passo > .wrap > :nth-child(2) { --passo: 84px; }
+  .sfuma.viva.viva .passo > .wrap > :nth-child(n + 3) { --passo: 124px; }
+}
+@keyframes luce-entra { from { opacity: 0; } }
+@keyframes luce-esce { to { opacity: 0; transform: translateY(70px); } }
+@keyframes in-ritardo { from { transform: translateY(var(--passo)); } }
 
 /* Col dito: stessa idea, legata allo scorrimento vero del telefono */
 @media (hover: none), (pointer: coarse) {
