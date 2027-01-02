@@ -343,7 +343,7 @@
      qualunque velocita'. Qui la pagina e' gia' arrivata al primo fotogramma; la sezione di prima
      resta dov'era, si scioglie riga per riga, e quella nuova affiora dalla stessa parte. Ogni pezzo
      fa pochi pixel, e li muove la scheda grafica (Web Animations), non questo script. */
-  var viaggio = null, RITARDO = .17;
+  var viaggio = null, RITARDO = .11;
   var STRATI = '.eyebrow,h1,h2,.hero-foot,.stats,.hero-proof,.conv-voce,.conv-fine,.head>p,.head>.ctas,.about-text,.method,.logos,.sectors,.ris-figura,.res,.area,.related-links,.case,.press,.post,.cta-intro>p,.cta-intro>.link,.cta-segno,.form,.mod';
   function strati(sez, verso) { var l = [].slice.call(sez.querySelectorAll(STRATI)); return verso > 0 ? l : l.reverse(); }
   function posa() {   // fine del passaggio: via ogni stile, il testo torna nitido
@@ -354,8 +354,8 @@
   }
   function sfuma(y, esce, entra, verso) {
     var da = scrollY, moti = [], giu = strati(esce, verso), passo = Math.min(16, 100 / giu.length);
-    // verso il modulo lo schermo e' pieno di testo da tutt'e due le parti: chi esce fa prima, cosi' non si leggono uno sull'altro
-    var pieno = entra === cta, attesa = pieno ? 130 : RITARDO * 1000; if (pieno) passo = Math.min(6, 50 / giu.length);
+    // chi esce fa presto e chi entra parte subito dietro: niente attimo vuoto in mezzo, niente testi uno sull'altro
+    var attesa = RITARDO * 1000; passo = Math.min(6, 50 / giu.length);
     posa();
     // da fuori schermo puo' restarle addosso un'opacita' zero (cambio): a dissolvenza finita sparirebbe
     passiTutti.forEach(function (p) { if (p.el === entra) { p.mosso = false; p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); } });
@@ -366,11 +366,13 @@
     esce.style.transform = 'translate3d(0,' + (scrollY - da) + 'px,0)'; esce.style.pointerEvents = 'none';
     giu.forEach(function (e, i) {
       var o = { delay: i * passo, fill: 'forwards' };
-      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: pieno ? 240 : 320, easing: 'cubic-bezier(.2,.2,.6,1)' }, o)));
+      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: 240, easing: 'cubic-bezier(.2,.2,.6,1)' }, o)));
       moti.push(e.animate({ transform: 'translate3d(0,' + -verso * (44 + i * 5) + 'px,0)' }, Object.assign({ duration: 480, easing: 'cubic-bezier(.3,.25,.7,.75)' }, o)));
     });
+    // e con loro i filetti e i bordi dei contenitori, che altrimenti resterebbero fermi sopra la sezione nuova
+    [].forEach.call(esce.children, function (e) { moti.push(e.animate({ opacity: 0 }, { duration: 290, fill: 'forwards', easing: 'cubic-bezier(.6,0,.9,.6)' })); });
     [].forEach.call(entra.children, function (e) {
-      moti.push(e.animate({ opacity: [0, 1] }, { duration: 640, delay: attesa, fill: 'backwards', easing: 'cubic-bezier(.35,0,.5,1)' }));
+      moti.push(e.animate({ opacity: [0, 1] }, { duration: 520, delay: attesa, fill: 'backwards', easing: 'cubic-bezier(.25,.25,.5,1)' }));
       moti.push(e.animate({ transform: ['translate3d(0,' + verso * 64 + 'px,0)', 'none'] }, { duration: 1050, delay: attesa, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
     });
     // le sezioni senza un'entrata loro arrivano comunque a strati, non in un pezzo
