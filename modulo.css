@@ -1,15 +1,23 @@
 /* Il modulo in tre domande (modulo.js). Solo per .mod: il modulo di riserva tiene i suoi stili. */
 .mod { --m-ink: #111; --m-tenue: #5F5B54; --m-riga: #BDB7AB; --m-bronzo: #8A6F4E; --m-bronzo-testo: #765F43; --m-curva: cubic-bezier(.2, .7, .1, 1);
-  display: block; width: 100%; max-width: 620px; color: var(--m-ink); font-family: Geist, system-ui, sans-serif; text-align: left; }
+  display: block; box-sizing: border-box; width: 100%; max-width: 640px; padding: clamp(20px, min(2.6vw, 4.2vh), 36px); border: 1px solid #DDD7CB; border-radius: 20px; background: #FFFDF9; color: var(--m-ink); font-family: Geist, system-ui, sans-serif; text-align: left; }
 .mod [hidden] { display: none !important; }
-.mod-testa { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(14px, 2.6vh, 26px); }
+.mod-testa { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(12px, 2.2vh, 22px); }
+.mod-titolo { font-size: clamp(24px, min(2.3vw, 4.6vh), 32px); font-weight: 500; line-height: 1.1; letter-spacing: -.035em; color: var(--m-ink); }
+.mod .mod-sotto { margin: 4px 0 0; font-size: 15px; line-height: 1.35; color: var(--m-tenue); }
 .mod-testa svg { width: 34px; height: 40px; fill: none; stroke-linecap: round; }
 .mod-testa .sotto { stroke: var(--m-riga); stroke-width: 3; opacity: .7; }
 .mod-testa .sopra { stroke: var(--m-ink); stroke-width: 7; }
 .mod-testa .sopra path { stroke-dasharray: 1 2; stroke-dashoffset: 1.12; transition: stroke-dashoffset .8s var(--m-curva); }
 .mod-testa .sopra path:last-child { stroke: var(--m-bronzo); stroke-width: 9; }
 .mod:is([data-passo="1"], [data-passo="2"]) .sopra path:first-child, .mod[data-passo="2"] .sopra path:nth-child(2), .mod.partito .sopra path { stroke-dashoffset: 0; }
-.mod-conta { font-size: 13.5px; font-weight: 500; color: var(--m-tenue); font-variant-numeric: tabular-nums; }
+.mod .mod-tappe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 clamp(14px, 2.8vh, 28px); padding: 0; list-style: none; }
+.mod .mod-tappe li { position: relative; margin: 0; padding: 9px 0 0; font-size: 13.5px; font-weight: 400; line-height: 1.3; color: var(--m-tenue); transition: color .4s; }
+.mod .mod-tappe li::marker { content: none; }
+.mod .mod-tappe li::before, .mod .mod-tappe li::after { content: ""; position: absolute; inset: 0 0 auto; width: auto; height: 2px; border-radius: 2px; background: #DDD7CB; }
+.mod .mod-tappe li::after { background: var(--m-bronzo); transform: scaleX(0); transform-origin: 0 50%; transition: transform .7s var(--m-curva); }
+.mod .mod-tappe li:is(.fatta, [aria-current])::after { transform: none; }
+.mod .mod-tappe li[aria-current] { color: var(--m-ink); font-weight: 500; }
 
 /* le tre domande stanno una sull'altra: l'altezza e' quella della piu' alta e la pagina non salta */
 .mod-pila { display: grid; margin-inline: -6px; padding-inline: 6px; overflow-x: clip; }   /* quelle di lato non allargano la pagina; 6px per il contorno del fuoco */
@@ -20,16 +28,16 @@
 .mod-passo.qui > * { transform: none; transition: transform .8s var(--m-curva) .14s; }
 .mod-passo.qui > :nth-child(2) { transition-delay: .2s; }
 .mod-passo.qui > :nth-child(n + 3) { transition-delay: .26s; }
-.mod-dom { float: left; width: 100%; padding: 0; margin: 0 0 clamp(14px, 2.8vh, 28px); font-size: clamp(28px, min(3.3vw, 6vh), 44px); font-weight: 300; line-height: 1.08; letter-spacing: -.04em; text-wrap: balance; outline: none; }
+.mod-dom { float: left; width: 100%; padding: 0; margin: 0 0 clamp(10px, 2vh, 20px); font-size: clamp(22px, min(2.2vw, 4.2vh), 30px); font-weight: 400; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; outline: none; }
 .mod-dom + * { clear: both; }
 
 .mod-aree { display: flex; flex-wrap: wrap; gap: 10px; }
 .mod .mod-area { position: relative; display: block; margin: 0; cursor: pointer; }
 .mod-area input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.mod-area span { display: flex; align-items: center; padding: 13px 24px; border: 1px solid var(--m-riga); border-radius: 999px; font-size: clamp(18px, 1.7vw, 23px); font-weight: 400; line-height: 1.2; letter-spacing: -.02em; color: var(--m-ink); transition: border-color .3s, color .3s, background-color .3s, padding .45s var(--m-curva); }
+.mod-area span { display: flex; align-items: center; padding: 13px 24px; border: 1px solid var(--m-riga); border-radius: 999px; font-size: clamp(17px, 1.45vw, 20px); font-weight: 400; line-height: 1.2; letter-spacing: -.02em; color: var(--m-ink); transition: border-color .3s, color .3s, background-color .3s, padding .45s var(--m-curva); }
 .mod-area span::before { content: ""; width: 8px; height: 8px; margin: 0 0 0 -8px; border-radius: 50%; background: var(--m-bronzo); transform: scale(0); transition: transform .45s var(--m-curva), margin .45s var(--m-curva); }
 @media (hover: hover) { .mod-area:hover span { border-color: var(--m-bronzo); color: var(--m-bronzo-testo); } }
-.mod-area input:checked + span { border-color: var(--m-bronzo); background: #FFFDF9; color: var(--m-ink); padding-inline: 20px 20px; }
+.mod-area input:checked + span { border-color: var(--m-bronzo); background: #F5EDE1; color: var(--m-ink); padding-inline: 20px 20px; }
 .mod-area input:checked + span::before { transform: none; margin: 0 8px 0 0; }
 .mod-area input:focus-visible + span { outline: 2px solid var(--m-bronzo-testo); outline-offset: 3px; }
 
@@ -71,12 +79,19 @@
 .lead-form-wrap > .mod { justify-self: end; }
 @media (max-width: 980px) { .lead-form-wrap:has(> .mod) { grid-template-columns: minmax(0, 1fr); } .lead-form-wrap > .mod { justify-self: stretch; max-width: none; } }
 @media (max-width: 620px) {
+  /* sullo schermo stretto il riquadro e' alto quanto la domanda aperta: sotto c'e' solo il piede, niente salta */
+  .mod-pila { position: relative; } .mod-passo:not(.qui) { position: absolute; inset: 0 6px auto; }
   .mod-testa { margin-bottom: 14px; } .mod-testa svg { width: 28px; height: 33px; }
-  .mod-dom { font-size: clamp(25px, 7.4vw, 32px); margin-bottom: 14px; }
+  .mod-dom { font-size: 23px; margin-bottom: 12px; }
+  .mod .mod-tappe { margin-bottom: 14px; gap: 8px; } .mod .mod-tappe li { font-size: 12.5px; }
+  .mod .mod-sotto { font-size: 14px; margin-top: 2px; }
   .mod-campi { gap: 4px 18px; }
-  .mod-area span { font-size: 18px; padding: 12px 20px; }
+  .mod-aree { gap: 8px; } .mod-area span { font-size: 17px; padding: 11px 17px; }
   .mod-et { font-size: 16px; } .mod-et small { font-size: .78em; }
 }
+/* pagina Contatti: il riquadro c'e' gia', diventa lui la scheda */
+div[style*="var(--panel)"]:has(> .mod) { background: #FFFDF9 !important; }
+div[style*="var(--panel)"] > .mod { padding: 0; border: 0; border-radius: 0; background: none; max-width: none; }
 /* pagina Contatti sugli schermi bassi: il bottone resta nella prima schermata */
 @media (min-width: 981px) and (max-height: 720px) { main > section > div:has(> div > .mod) { padding-top: 24px !important; } main > section > div > div:has(> .mod) { padding-block: 26px !important; } }
 @media (prefers-reduced-motion: reduce) { html:not(.moto) .mod, html:not(.moto) .mod * { transition-duration: .01ms !important; transition-delay: 0s !important; } }

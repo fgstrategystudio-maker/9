@@ -178,10 +178,11 @@
   var altre = ['servizi', 'institutional', 'blog'].map(function (i) { return D.getElementById(i); });
   var arrivi = [conv, chi, clienti].concat(altre).filter(Boolean);
   function arrivate() {
+    hero.classList.toggle('lontano', !inVista(hero));
     arrivi.forEach(function (s) {
       var r = s.getBoundingClientRect(), c = s.classList;
       if (r.bottom <= 0 || r.top >= V) c.remove('arrivata');
-      else if (viaggio && viaggio.entra === s && viaggio.t * viaggio.dur < RITARDO) return;
+      else if (viaggio && viaggio.entra === s && eta() * viaggio.dur < RITARDO) return;
       else if (!c.contains('arrivata') && r.top < V * .62 && r.bottom > V * .4) { c.add('arrivata'); if (s === clienti) conta(); }
     });
   }
@@ -285,17 +286,23 @@
   function fondo(dove, dt) {
     if (!fine) return 1;
     var meta = !dove || (dove === 'cta' && W < 981) ? 0 : 1, prima = luceFondo;
-    if (meta > prima && viaggio && viaggio.entra && viaggio.t * viaggio.dur < .46) return prima;   // prima esce chi c'era
+    if (meta > prima && viaggio && viaggio.entra && eta() * viaggio.dur < .36) return prima;   // prima esce chi c'era
     luceFondo = meta > prima ? Math.min(1, prima + dt / .7) : Math.max(0, prima - dt / .38);
     if (luceFondo !== prima) tela.style.opacity = dolce(luceFondo).toFixed(3);
     return luceFondo;
   }
 
-  var vivo = false, ultimo = 0, visti = 0, lenti = 0;
+  /* Dove c'e' solo testo non c'e' niente da disegnare: il giro si ferma, e il passaggio lo porta
+     avanti la scheda grafica da sola. Lo risvegliano lo scorrimento, un gesto, o i tempi di sfuma(). */
+  var vivo = false, sveglio = false, ultimo = 0, visti = 0, lenti = 0;
+  function sveglia() { if (!vivo || sveglio) return; sveglio = true; visti = lenti = 0; ultimo = performance.now(); requestAnimationFrame(giro); }
   function giro(t) {
-    if (!vivo) return;
-    requestAnimationFrame(giro);
-    var vero = (t - ultimo) / 1000, dt = Math.min(.05, vero); ultimo = t;
+    if (!vivo) { sveglio = false; return; }
+    var ancora = false;
+    try { ancora = quadro(t); } finally { if (ancora) requestAnimationFrame(giro); else sveglio = false; }
+  }
+  function quadro(t) {   // true se serve anche il prossimo fotogramma
+    var vero = Math.max(0, t - ultimo) / 1000, dt = Math.min(.05, vero); ultimo = t;
     muovi(vero); arrivate(); cambio();
     var dove = sezione();
     cifre(dt, dove === 'cifre');
@@ -308,12 +315,13 @@
       if (vuole === 'cta' && ora !== 'cta' && fine) { ora = 'cta'; passa = null; luceFondo = 0; tela.style.opacity = 0; }
       if (!passa && ora !== vuole) passa = { da: ora, a: vuole, t: 0 };
     }
-    if (!fondo(dove, dt) || !(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return; }
+    if (!fondo(dove, dt) || !(inVista(hero) || inVista(conv) || inVista(ris) || inVista(cta))) { visti = lenti = 0; return !!(viaggio && !viaggio.entra) || (fine && (!!dove || luceFondo > 0)); }
     T += dt; nato += dt;
     if (passa) disegna(passa.da, passa.a, blocca(passa.t), dt); else disegna(ora, ora, 1, dt);
     // Se la scheda grafica fatica si tolgono granelli, non fluidita'
     if (vero < .25) { visti++; if (vero > .022) lenti++; }
     if (visti >= 40) { if (lenti > 16 && N > 9000) { N = Math.max(9000, Math.floor(N * .65)); if (dpr > 1) { dpr = Math.max(1, dpr * .8); misura(); } } visti = lenti = 0; }
+    return true;
   }
   function spegni() { vivo = false; posa(); viaggio = null; html.classList.remove('sfuma'); passiTutti.forEach(function (p) { p.figli.forEach(function (f) { f.style.opacity = f.style.willChange = ''; }); }); html.classList.remove('viva'); html.classList.add('ferma'); if (tela) tela.style.display = 'none'; }
 
@@ -334,33 +342,40 @@
      qualunque velocita'. Qui la pagina e' gia' arrivata al primo fotogramma; la sezione di prima
      resta dov'era, si scioglie riga per riga, e quella nuova affiora dalla stessa parte. Ogni pezzo
      fa pochi pixel, e li muove la scheda grafica (Web Animations), non questo script. */
-  var viaggio = null, RITARDO = .27;
+  var viaggio = null, RITARDO = .17;
   var STRATI = '.eyebrow,h1,h2,.hero-foot,.stats,.hero-proof,.conv-voce,.conv-fine,.head>p,.head>.ctas,.about-text,.method,.logos,.sectors,.ris-figura,.res,.area,.related-links,.case,.press,.post,.cta-intro>p,.cta-intro>.link,.cta-segno,.form,.mod';
   function strati(sez, verso) { var l = [].slice.call(sez.querySelectorAll(STRATI)); return verso > 0 ? l : l.reverse(); }
   function posa() {   // fine del passaggio: via ogni stile, il testo torna nitido
     if (!viaggio || !viaggio.entra) return;
     viaggio.esce.style.transform = viaggio.esce.style.pointerEvents = '';
     viaggio.moti.forEach(function (m) { m.cancel(); });
+    if (arrivi.indexOf(viaggio.esce) >= 0) { if (!inVista(viaggio.esce)) viaggio.esce.classList.remove('arrivata'); strati(viaggio.esce, 1).forEach(function (e) { e.style.animation = ''; }); }
   }
   function sfuma(y, esce, entra, verso) {
-    var da = scrollY, moti = [], giu = strati(esce, verso), passo = Math.min(22, 150 / giu.length);
+    var da = scrollY, moti = [], giu = strati(esce, verso), passo = Math.min(16, 100 / giu.length);
     posa();
+    // un'entrata gia' finita ma ancora attaccata al pezzo lo terrebbe fuori dalla scheda grafica
+    giu.concat(strati(entra, verso)).forEach(function (e) { e.getAnimations().forEach(function (a) { if (a.playState === 'finished') a.cancel(); }); });
+    if (arrivi.indexOf(esce) >= 0) giu.forEach(function (e) { e.style.animation = 'none'; });   // posa() lo rimette, a sezione ormai fuori
     scrollTo({ top: y, behavior: 'instant' });
     esce.style.transform = 'translate3d(0,' + (scrollY - da) + 'px,0)'; esce.style.pointerEvents = 'none';
     giu.forEach(function (e, i) {
       var o = { delay: i * passo, fill: 'forwards' };
-      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: 300, easing: 'cubic-bezier(.3,0,.6,1)' }, o)));
-      moti.push(e.animate({ transform: 'translate3d(0,' + -verso * (38 + i * 5) + 'px,0)' }, Object.assign({ duration: 460, easing: 'cubic-bezier(.4,0,.7,.6)' }, o)));
+      moti.push(e.animate({ opacity: 0 }, Object.assign({ duration: 320, easing: 'cubic-bezier(.2,.2,.6,1)' }, o)));
+      moti.push(e.animate({ transform: 'translate3d(0,' + -verso * (44 + i * 5) + 'px,0)' }, Object.assign({ duration: 480, easing: 'cubic-bezier(.3,.25,.7,.75)' }, o)));
     });
     [].forEach.call(entra.children, function (e) {
-      moti.push(e.animate({ opacity: [0, 1] }, { duration: 620, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.3,0,.5,1)' }));
+      moti.push(e.animate({ opacity: [0, 1] }, { duration: 640, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.35,0,.5,1)' }));
       moti.push(e.animate({ transform: ['translate3d(0,' + verso * 64 + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
     });
     // le sezioni senza un'entrata loro arrivano comunque a strati, non in un pezzo
     if (arrivi.indexOf(entra) < 0) strati(entra, verso).forEach(function (e, i) {
       moti.push(e.animate({ transform: ['translate3d(0,' + verso * (10 + i * 9) + 'px,0)', 'none'] }, { duration: 1050, delay: RITARDO * 1000, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.24,1)' }));
     });
-    viaggio = { meta: y, t: 0, dur: 1.32, esce: esce, entra: entra, moti: moti };
+    viaggio = { meta: y, t0: performance.now(), dur: 1.3, esce: esce, entra: entra, moti: moti };
+    if (entra === cta) alModulo = viaggio.t0;
+    // il movimento va da solo sulla scheda grafica: qui ci si sveglia solo quando c'e' da decidere
+    [RITARDO, viaggio.dur * .6, viaggio.dur].forEach(function (q) { setTimeout(sveglia, q * 1000 + 8); });
   }
   function dentro(y) {   // quale sezione riempie lo schermo quando la pagina e' a questa altezza
     var q = passiTutti[0].el, d = scrollY;
@@ -374,16 +389,26 @@
     var esce = dentro(da), entra = dentro(y);
     if (esce !== entra && fine && esce.animate) return sfuma(y, esce, entra, y > da ? 1 : -1);
     posa();
-    viaggio = { da: scrollY, meta: y, t: 0, dur: Math.min(1, .6 + .5 * quanto / innerHeight) };
+    viaggio = { da: scrollY, meta: y, t: 0, dur: Math.min(1, .6 + .5 * quanto / innerHeight) }; sveglia();
   }
+  function eta() { return viaggio.entra ? (performance.now() - viaggio.t0) / 1000 / viaggio.dur : viaggio.t; }   // 0..1
   function muovi(dt) {
     if (!viaggio) return;
-    viaggio.t += Math.min(dt, .07) / viaggio.dur;
+    if (viaggio.entra) viaggio.t = eta(); else viaggio.t += Math.min(dt, .07) / viaggio.dur;
     if (!viaggio.entra) scrollTo({ top: viaggio.da + (viaggio.meta - viaggio.da) * dolce(Math.pow(blocca(viaggio.t), .7)), behavior: 'instant' });
     if (viaggio.t >= 1) { var poi = viaggio.poi; posa(); viaggio = null; if (poi) avanza(poi, 0); }
     else if (viaggio.poi && viaggio.entra && !inCorsa()) avanza(viaggio.poi, 0);
   }
-  function inCorsa() { return viaggio && viaggio.t < (viaggio.entra ? .6 : .86); }
+  function inCorsa() { return viaggio && eta() < (viaggio.entra ? .6 : .86); }
+
+  /* Il modulo e' l'arrivo: una rotella che gira ancora non deve scavalcarlo e finire al piede.
+     Al piede si va solo con un gesto nuovo, a modulo fermo e dopo una pausa vera. */
+  var alModulo = -1e4;
+  function fermaQui(pausa) {
+    if (viaggio && viaggio.entra === cta) return true;
+    var p = passi()[passiTutti.length - 1]; if ((viaggio ? viaggio.meta : scrollY) < p.giu - 4 || scrollY > p.giu + 4) return false;
+    return pausa < 450 || performance.now() - alModulo < 2000;
+  }
 
   // Ritorna true se il gesto e' stato preso in carico
   function avanza(verso, quanto) {
@@ -411,6 +436,7 @@
       // Un trackpad che cala dopo un intoppo e' ancora la coda di prima.
       var buco = t - ultimoT, cala = a < ultimoD, nuovo = buco > 700 || (buco > 380 && !cala) || (buco > 130 && (a > ultimoD * 1.2 + 2 || (a === ultimoD && a >= 20))) || a > ultimoD * 1.5 + 8 || (a >= 60 && a === ultimoD);
       ultimoT = t; ultimoD = a;
+      if (d > 0 && fermaQui(buco)) { e.preventDefault(); preso = true; return; }
       if (inCorsa()) {   // un secondo gesto staccato dal primo si mette in fila, non si perde
         e.preventDefault(); if (buco > 250 && a >= 40 && !cala && viaggio.t > .2) viaggio.poi = d > 0 ? 1 : -1; return;
       }
@@ -422,6 +448,7 @@
       if (!vivo || e.ctrlKey || e.metaKey || e.altKey || occupato() || (e.target !== D.body && e.target.closest('a,button,input,select,textarea,summary'))) return;
       var v = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === ' ' ? -1 : 0;
       if (!v) return;
+      if (v > 0 && fermaQui(e.repeat ? 0 : 1e4)) { e.preventDefault(); return; }
       if (inCorsa()) { e.preventDefault(); if (!e.repeat) viaggio.poi = v; } else if (avanza(v, 0)) e.preventDefault();
     });
     addEventListener('pointerdown', function (e) { if (viaggio && (!viaggio.entra || e.clientX >= html.clientWidth)) { posa(); viaggio = null; } }, { passive: true });
@@ -470,7 +497,8 @@
     if (D.fonts && D.fonts.load) D.fonts.load('400 300px Geist', '0123456789+%→').then(function () { if (vivo) scrivi(); }, function () {});
     // Chi arriva con un'ancora va riportato al punto giusto: le altezze sono cambiate
     if (location.hash.length > 1) { var m = D.getElementById(location.hash.slice(1)); if (m) m.scrollIntoView({ behavior: 'instant' }); }
-    ultimo = performance.now(); requestAnimationFrame(giro);
+    ['scroll', 'resize', 'load'].forEach(function (n) { addEventListener(n, sveglia, { passive: true }); });
+    sveglia();
     prepara_immagini();
   }
 

@@ -4,21 +4,23 @@
 // quello. Qui si rimontano gli stessi campi, con gli stessi nomi, in tre
 // domande una alla volta. A ogni risposta si traccia una delle tre linee del
 // marchio: la terza, quella di bronzo che sale, parte con l'invio.
+// In testa c'e' scritto che cos'e' e quali sono i tre passi: la prima domanda da
+// sola, senza un campo da riempire, non sembrava un modulo per scrivere.
 // Spedire resta compito di form.js; qui si controlla prima che ci sia tutto.
 (function () {
   'use strict';
   var D = document, L = (D.documentElement.lang || 'it').slice(0, 2);
   var T = {
-    it: { di: 'di', dom: ['Su cosa vuoi lavorare?', 'Con chi parlo?', 'Dove ti rispondo?'], nome: '{n}, dove ti rispondo?', avanti: 'Avanti', indietro: 'Indietro', invia: 'Invia richiesta', opt: 'facoltativo',
+    it: { titolo: 'Contattami', sotto: 'Tre domande, poi ti rispondo io.', passi: ['Cosa ti serve', 'Chi sei', 'I tuoi recapiti'], dom: ['Su cosa vuoi lavorare?', 'Con chi parlo?', 'Dove ti rispondo?'], nome: '{n}, dove ti rispondo?', avanti: 'Avanti', indietro: 'Indietro', invia: 'Invia richiesta', opt: 'facoltativo',
       campi: { Nome: 'Nome', Cognome: 'Cognome', Azienda: 'Azienda', 'Città': 'Città', Email: 'Email', Telefono: 'Telefono', Messaggio: 'Di cosa hai bisogno?' },
       manca: 'Qui manca la risposta', email: 'Controlla l’indirizzo email', scegli: 'Scegli un’area per andare avanti', ok: 'Mi serve il tuo consenso per risponderti' },
-    en: { di: 'of', dom: ['What do you want to work on?', 'Who am I talking to?', 'Where can I reach you?'], nome: '{n}, where can I reach you?', avanti: 'Next', indietro: 'Back', invia: 'Send request', opt: 'optional',
+    en: { titolo: 'Contact me', sotto: 'Three questions, then I get back to you.', passi: ['What you need', 'About you', 'Your details'], dom: ['What do you want to work on?', 'Who am I talking to?', 'Where can I reach you?'], nome: '{n}, where can I reach you?', avanti: 'Next', indietro: 'Back', invia: 'Send request', opt: 'optional',
       campi: { Nome: 'First name', Cognome: 'Last name', Azienda: 'Company', 'Città': 'City', Email: 'Email', Telefono: 'Phone', Messaggio: 'What do you need?' },
       manca: 'This one is missing', email: 'Check the email address', scegli: 'Pick an area to continue', ok: 'I need your consent to reply' },
-    es: { di: 'de', dom: ['¿En qué quieres trabajar?', '¿Con quién hablo?', '¿Dónde te respondo?'], nome: '{n}, ¿dónde te respondo?', avanti: 'Siguiente', indietro: 'Atrás', invia: 'Enviar solicitud', opt: 'opcional',
+    es: { titolo: 'Contáctame', sotto: 'Tres preguntas y te respondo yo.', passi: ['Qué necesitas', 'Quién eres', 'Tus datos'], dom: ['¿En qué quieres trabajar?', '¿Con quién hablo?', '¿Dónde te respondo?'], nome: '{n}, ¿dónde te respondo?', avanti: 'Siguiente', indietro: 'Atrás', invia: 'Enviar solicitud', opt: 'opcional',
       campi: { Nome: 'Nombre', Cognome: 'Apellido', Azienda: 'Empresa', 'Città': 'Ciudad', Email: 'Email', Telefono: 'Teléfono', Messaggio: '¿Qué necesitas?' },
       manca: 'Falta esta respuesta', email: 'Revisa la dirección de email', scegli: 'Elige un área para continuar', ok: 'Necesito tu consentimiento para responderte' },
-    pt: { di: 'de', dom: ['Em que você quer trabalhar?', 'Com quem eu falo?', 'Onde eu respondo?'], nome: '{n}, onde eu respondo?', avanti: 'Avançar', indietro: 'Voltar', invia: 'Enviar pedido', opt: 'opcional',
+    pt: { titolo: 'Fale comigo', sotto: 'Três perguntas e eu respondo.', passi: ['Do que precisa', 'Quem é você', 'Seus contatos'], dom: ['Em que você quer trabalhar?', 'Com quem eu falo?', 'Onde eu respondo?'], nome: '{n}, onde eu respondo?', avanti: 'Avançar', indietro: 'Voltar', invia: 'Enviar pedido', opt: 'opcional',
       campi: { Nome: 'Nome', Cognome: 'Sobrenome', Azienda: 'Empresa', 'Città': 'Cidade', Email: 'Email', Telefono: 'Telefone', Messaggio: 'Do que você precisa?' },
       manca: 'Falta esta resposta', email: 'Confira o endereço de email', scegli: 'Escolha uma área para continuar', ok: 'Preciso do seu consentimento para responder' }
   };
@@ -74,9 +76,12 @@
     var ok = el('label', 'mod-ok'); c.Privacy.removeAttribute('style'); ok.appendChild(c.Privacy); ok.appendChild(consenso); passi[2].appendChild(ok);
     c.Privacy.setAttribute('aria-describedby', id + '-e-ok'); errore(passi[2], 'ok');
 
-    var testa = el('div', 'mod-testa'), conta = el('span', 'mod-conta');
+    var testa = el('div', 'mod-testa'), dice = el('div', 'mod-dice'), titolo = el('div', 'mod-titolo', t.titolo);
+    titolo.id = id + '-t'; titolo.setAttribute('role', 'heading'); titolo.setAttribute('aria-level', '3'); f.setAttribute('aria-labelledby', titolo.id);
+    dice.appendChild(titolo); dice.appendChild(el('p', 'mod-sotto', t.sotto));
+    var tappe = el('ol', 'mod-tappe'); t.passi.forEach(function (x) { tappe.appendChild(el('li', '', x)); });
     testa.innerHTML = '<svg viewBox="8 2 84 98" aria-hidden="true"><g class="sotto"><path d="M50 56 18 94"/><path d="M50 56 82 94"/><path d="M50 56V8"/></g><g class="sopra"><path pathLength="1" d="M18 94 50 56"/><path pathLength="1" d="M82 94 50 56"/><path pathLength="1" d="M50 56V8"/></g></svg>';
-    testa.appendChild(conta);
+    testa.appendChild(dice);
     var pila = el('div', 'mod-pila'); passi.forEach(function (p) { pila.appendChild(p); });
     var piede = el('div', 'mod-piede'), dietro = el('button', 'mod-dietro', t.indietro), avanti = el('button', 'mod-vai'), invia = el('button', 'mod-vai');
     dietro.type = avanti.type = 'button'; invia.type = 'submit'; avanti.innerHTML = t.avanti + FRECCIA; invia.innerHTML = t.invia + FRECCIA;
@@ -84,7 +89,7 @@
 
     var tieni = [].filter.call(f.elements, function (x) { return x.type === 'hidden' || x.name === 'botcheck'; });
     f.textContent = ''; tieni.forEach(function (x) { f.appendChild(x); });
-    f.appendChild(testa); f.appendChild(pila); f.appendChild(piede);
+    f.appendChild(testa); f.appendChild(tappe); f.appendChild(pila); f.appendChild(piede);
     f.removeAttribute('style'); f.classList.remove('form', 'lead-form'); f.classList.add('mod'); f.noValidate = true;
 
     var qui = 0;
@@ -107,7 +112,7 @@
     function mostra(k, verso) {
       qui = k; f.setAttribute('data-passo', k); f.setAttribute('data-verso', verso < 0 ? 'su' : 'giu');
       passi.forEach(function (p, i) { p.classList.toggle('qui', i === k); p.classList.toggle('fatto', i < k); p.inert = i !== k; });
-      conta.textContent = (k + 1) + ' ' + t.di + ' 3';
+      [].forEach.call(tappe.children, function (x, i) { x.classList.toggle('fatta', i < k); if (i === k) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); });
       dietro.hidden = !k; avanti.hidden = k === 2; invia.hidden = k !== 2;
       if (k === 2) { var n = f.elements.Nome.value.trim().split(/\s+/)[0]; passi[2].firstChild.textContent = n && n.length < 16 ? t.nome.replace('{n}', n) : t.dom[2]; }
     }

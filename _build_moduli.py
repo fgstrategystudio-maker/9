@@ -4,7 +4,7 @@
 Va dopo _build_consenso.py. Mette anche a posto il modulo di riserva: la citta' e'
 facoltativa dappertutto, come dice la privacy policy, e l'informativa e' sempre linkata."""
 import glob, io, re
-V = '20270103a'
+V = '20270104a'
 n = 0
 for f in sorted(glob.glob('*.html') + glob.glob('e[ns]/*.html') + glob.glob('pt/*.html')):
     s = io.open(f, encoding='utf-8').read()
