@@ -2,7 +2,7 @@
 (function () {
   var nav = document.querySelector('.nav');
   if (nav) {
-    var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 8); };
+    var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 40); };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     var menu = nav.querySelector('.nav-menu');
