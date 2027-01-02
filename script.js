@@ -304,9 +304,11 @@ document.addEventListener('DOMContentLoaded', function(){
 document.addEventListener('DOMContentLoaded', function(){
   if(/grazie/.test(location.pathname)) return;
   var lang = document.documentElement.getAttribute('lang')||'it';
-  var T = {it:'Contattami', en:'Contact me', pt:'Fale comigo'};
+  var T = {it:'Contattami', en:'Contact me', pt:'Fale comigo', es:'Contáctame'};
   var anchor = lang==='en' ? '#contact' : lang==='pt' ? '#contato' : lang==='es' ? '#contacto' : '#contatti';
   var contactEl = document.querySelector(anchor);
+  // dove il modulo non c'e' (pagine legali, 404) si va alla pagina contatti del menu
+  if(!contactEl){ var pill = document.querySelector('.tb-pill, .pill'); if(!pill) return; anchor = pill.getAttribute('href'); }
   var heroEl = document.querySelector('.hero');
 
   var cta = document.createElement('div');
@@ -344,6 +346,7 @@ document.addEventListener('DOMContentLoaded', function(){
   var anchor = lang==='en' ? '#contact' : lang==='pt' ? '#contato' : lang==='es' ? '#contacto' : '#contatti';
 
   document.addEventListener('DOMContentLoaded', function(){
+    if(!document.querySelector(anchor)){ var pill = document.querySelector('.tb-pill, .pill'); if(pill) anchor = pill.getAttribute('href'); }
     var popup = document.createElement('div');
     popup.id = 'exit-popup';
     popup.innerHTML =

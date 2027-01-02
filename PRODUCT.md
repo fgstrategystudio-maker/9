@@ -67,8 +67,11 @@ Il payoff che lo dice in tre parole è **Allineati per crescere**.
   volte.
 - Modulo contatti servito da Web3Forms, inviato in sottofondo senza uscire dal
   sito, con l'invio classico come riserva. Recapito via email.
-- Misurazione: Google Analytics 4 con Consent Mode v2 e pixel di ChatGPT Ads,
-  entrambi subordinati al consenso. Un interruttore per browser esclude le
+- Misurazione: Google Analytics 4 e pixel di ChatGPT Ads, entrambi subordinati
+  al consenso: senza un sì gli script non si scaricano nemmeno. La scelta vale
+  12 mesi e si cambia da "Preferenze cookie" nel piede. Il blocco in testa alle
+  pagine nasce da `_build_consenso.py`, le informative da `_build_legali.py`:
+  uno strumento nuovo che raccoglie dati va aggiunto in tutti e due. Un interruttore per browser esclude le
   visite del proprietario dalle statistiche.
 - Una firma email e una pagina da cui copiarla vivono nello stesso progetto
   (`/firma`), insieme alla pagina che gestisce l'esclusione (`/notrack`).

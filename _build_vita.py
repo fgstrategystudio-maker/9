@@ -5,7 +5,7 @@ Una riga in testa mette html.vita solo se le animazioni sono accese, prima che l
 si disegni: cosi' il contenuto non lampeggia. Nelle home va solo vita.js, per le copertine."""
 import glob, io, re
 
-V = '20261230d'
+V = '20270102a'
 RIGA = "<script>matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)||document.documentElement.classList.add('vita')</script>"
 # Il carattere sta nel sito e si chiede per primo: da Google arrivava dopo, e la pagina cambiava faccia
 FACCIA = "@font-face{font-family:Geist;font-weight:300 600;font-display:block;src:url(/assets/font/geist-%s.woff2) format('woff2');unicode-range:%s}"
