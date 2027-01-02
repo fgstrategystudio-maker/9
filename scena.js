@@ -387,7 +387,8 @@
     passiTutti.forEach(function (p) { var r = p.el.getBoundingClientRect(), su = r.top + d - (viaggio && viaggio.esce === p.el ? spostata(p.el) : 0); if (su <= y + V * .45) q = p.el; });
     return q;
   }
-  function spostata(el) { var m = /,(-?[\d.]+)px/.exec(el.style.transform); return m ? +m[1] : 0; }
+  // il browser riscrive il valore con uno spazio dopo la virgola: senza \s* risultava sempre zero, e si scambiavano le sezioni
+  function spostata(el) { var m = /,\s*(-?[\d.]+)px/.exec(el.style.transform); return m ? +m[1] : 0; }
   function vai(y) {
     var da = viaggio ? viaggio.meta : scrollY, quanto = Math.abs(y - da);
     if (quanto < 1) { if (viaggio && !viaggio.entra) viaggio = null; return; }
@@ -443,7 +444,7 @@
       ultimoT = t; ultimoD = a;
       if (d > 0 && fermaQui(buco)) { e.preventDefault(); preso = true; return; }
       if (inCorsa()) {   // un secondo gesto staccato dal primo si mette in fila, non si perde
-        e.preventDefault(); if (buco > 250 && a >= 40 && !cala && viaggio.t > .2) viaggio.poi = d > 0 ? 1 : -1; return;
+        e.preventDefault(); if (buco > 250 && a >= 40 && !cala && eta() > .15) viaggio.poi = d > 0 ? 1 : -1; return;
       }
       if (preso && !nuovo) { e.preventDefault(); return; }   // coda d'inerzia del trackpad
       preso = avanza(d > 0 ? 1 : -1, d);
